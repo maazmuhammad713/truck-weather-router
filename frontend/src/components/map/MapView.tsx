@@ -60,7 +60,9 @@ export function MapView({ children }: MapViewProps) {
 
     return () => {
       setMap(null)
-      instance.remove()
+      // Children remove their layers in their own cleanups during this same commit; destroy
+      // the map only after they have run.
+      queueMicrotask(() => instance.remove())
     }
   }, [])
 

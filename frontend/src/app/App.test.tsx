@@ -1,22 +1,87 @@
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
+
+import { json, mockApi } from '@/testing/api-mock'
+import { CHEYENNE, DENVER, tripPlan } from '@/testing/fixtures/trip-plan'
+import { FakeMap } from '@/testing/mocks/maplibre'
 
 import { App } from './App'
 import { AppProviders } from './providers'
 
 vi.mock('maplibre-gl', () => import('@/testing/mocks/maplibre'))
 
-const renderWithProviders = (ui: ReactNode) =>
-  render(<AppProviders queryClient={new QueryClient()}>{ui}</AppProviders>)
+function renderApp() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  render(
+    <AppProviders queryClient={queryClient}>
+      <App />
+    </AppProviders>,
+  )
+  act(() => FakeMap.latest().emit('load'))
+  return userEvent.setup()
+}
 
-it('lays out the planner beside the map', () => {
-  renderWithProviders(<App />)
+async function planDenverToCheyenne(user: ReturnType<typeof userEvent.setup>) {
+  mockApi('GET', '/api/v1/places/', (request) =>
+    json(new URL(request.url).searchParams.get('q')?.startsWith('Den') ? [DENVER] : [CHEYENNE]),
+  )
+  await user.type(screen.getByRole('combobox', { name: 'From' }), 'Denver')
+  await user.click(await screen.findByRole('option', { name: DENVER.name }))
+  await user.type(screen.getByRole('combobox', { name: 'To' }), 'Cheyenne')
+  await user.click(await screen.findByRole('option', { name: CHEYENNE.name }))
+  await user.click(screen.getByRole('button', { name: 'Find routes' }))
+}
+
+it('explains the app before the first plan', () => {
+  renderApp()
 
   expect(screen.getByRole('heading', { name: 'Truck Weather Router' })).toBeInTheDocument()
-  expect(screen.getByRole('complementary', { name: 'Trip planner' })).toBeInTheDocument()
-  expect(screen.getByRole('main')).toHaveTextContent('Loading map')
+  expect(screen.getByRole('heading', { name: 'How it works' })).toBeVisible()
+})
+
+it('plans a trip and shows the routes in the list and on the map', async () => {
+  const user = renderApp()
+  mockApi('POST', '/api/v1/trips/plan/', () => json(tripPlan()))
+
+  await planDenverToCheyenne(user)
+
+  expect(await screen.findByRole('button', { name: /Route A/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  expect(screen.getByRole('button', { name: /Route B/ })).toBeVisible()
+  expect(FakeMap.latest().layerIds()).toContain('route-risk')
+  expect(screen.queryByRole('heading', { name: 'How it works' })).not.toBeInTheDocument()
+})
+
+it('shows a planning failure with a way to retry', async () => {
+  const user = renderApp()
+  mockApi('POST', '/api/v1/trips/plan/', () =>
+    json(
+      {
+        error: {
+          code: 'route_not_found',
+          message: 'No truck route connects these places.',
+          details: {},
+        },
+      },
+      404,
+    ),
+  )
+
+  await planDenverToCheyenne(user)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'No truck route connects these places.',
+  )
+
+  mockApi('POST', '/api/v1/trips/plan/', () => json(tripPlan()))
+  await user.click(screen.getByRole('button', { name: 'Try again' }))
+
+  expect(await screen.findByRole('button', { name: /Route A/ })).toBeVisible()
 })
 
 it('recovers from a render error', async () => {
@@ -27,7 +92,11 @@ it('recovers from a render error', async () => {
     return <p>Recovered</p>
   }
 
-  renderWithProviders(<Fragile />)
+  render(
+    <AppProviders queryClient={new QueryClient()}>
+      <Fragile />
+    </AppProviders>,
+  )
   expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong')
 
   broken = false

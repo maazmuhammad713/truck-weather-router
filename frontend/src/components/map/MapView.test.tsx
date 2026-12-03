@@ -52,12 +52,15 @@ it('keeps the map after a tile error once loaded', () => {
   expect(warn).toHaveBeenCalledOnce()
 })
 
-it('removes the map on unmount', () => {
+it('removes the map after its children have cleaned up', async () => {
   const { unmount } = render(<MapView />)
+  const map = FakeMap.latest()
 
   unmount()
+  expect(map.removed).toBe(false)
+  await Promise.resolve()
 
-  expect(FakeMap.latest().removed).toBe(true)
+  expect(map.removed).toBe(true)
 })
 
 it('rejects useMap outside a map', () => {

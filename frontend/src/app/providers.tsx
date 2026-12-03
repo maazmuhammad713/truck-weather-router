@@ -1,5 +1,4 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { type ReactNode, useState } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
@@ -20,10 +19,7 @@ export function AppProviders({ children, queryClient }: AppProvidersProps) {
       FallbackComponent={ErrorFallback}
       onError={(error) => console.error('Unhandled UI error', error)}
     >
-      <QueryClientProvider client={client}>
-        {children}
-        <ReactQueryDevtools buttonPosition="bottom-left" />
-      </QueryClientProvider>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
     </ErrorBoundary>
   )
 }

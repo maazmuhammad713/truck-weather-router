@@ -1,0 +1,44 @@
+.details {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 200px;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.title {
+  font-weight: 700;
+}
+
+.eta,
+.muted {
+  color: var(--color-text-muted);
+}
+
+.risk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.drivers {
+  font-size: var(--font-size-xs);
+}
+
+.weather {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+
+.weather dt {
+  color: var(--color-text-muted);
+}
+
+.weather dd {
+  margin: 0;
+}
