@@ -1,3 +1,5 @@
 -r base.txt
 gunicorn==27.0.1
 whitenoise==6.12.0
+# Only used when CACHE_URL points at Redis.
+redis==8.2.0

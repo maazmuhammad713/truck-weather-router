@@ -1,0 +1,9 @@
+# Only the application and its production requirements go into the image.
+*
+!apps/
+!config/
+!requirements/
+!manage.py
+!gunicorn.conf.py
+**/__pycache__
+**/*.py[cod]
