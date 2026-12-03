@@ -1,0 +1,614 @@
+openapi: 3.0.3
+info:
+  title: Truck Weather Router API
+  version: 1.0.0
+  description: Plans truck routes and scores them against forecast weather along the
+    way.
+paths:
+  /api/v1/health/:
+    get:
+      operationId: health_check
+      tags:
+      - system
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+          description: ''
+  /api/v1/places/:
+    get:
+      operationId: suggest_places
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 10
+          minimum: 1
+          default: 5
+      - in: query
+        name: q
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+        required: true
+      tags:
+      - places
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Place'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/trips/plan/:
+    post:
+      operationId: plan_trip
+      summary: Plan a trip and rank route options by weather risk
+      tags:
+      - trips
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TripPlanInputRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TripPlan'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/v1/weather/corridor/:
+    post:
+      operationId: forecast_corridor
+      summary: Hourly weather risk over the area around one or more routes
+      tags:
+      - weather
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorridorForecastInputRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CorridorForecast'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+components:
+  schemas:
+    Checkpoint:
+      type: object
+      properties:
+        mile:
+          type: number
+          format: double
+        location:
+          $ref: '#/components/schemas/LatLng'
+        eta:
+          type: string
+          format: date-time
+        covered_miles:
+          type: number
+          format: double
+        weather:
+          allOf:
+          - $ref: '#/components/schemas/Weather'
+          nullable: true
+        risk:
+          allOf:
+          - $ref: '#/components/schemas/Risk'
+          nullable: true
+      required:
+      - covered_miles
+      - eta
+      - location
+      - mile
+      - risk
+      - weather
+    CheckpointIntervalMilesEnum:
+      enum:
+      - 10
+      - 25
+      - 50
+      type: integer
+      description: |-
+        * `10` - 10
+        * `25` - 25
+        * `50` - 50
+    CorridorForecast:
+      type: object
+      properties:
+        cell_size_degrees:
+          type: number
+          format: double
+        cells:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+            minItems: 2
+            maxItems: 2
+          description: Cell centres as [lng, lat].
+        times:
+          type: array
+          items:
+            type: string
+            format: date-time
+        frames:
+          allOf:
+          - $ref: '#/components/schemas/CorridorFrames'
+          description: Each series is indexed [time][cell]; null where no data.
+      required:
+      - cell_size_degrees
+      - cells
+      - frames
+      - times
+    CorridorForecastInputRequest:
+      type: object
+      properties:
+        paths:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              items:
+                type: number
+              minItems: 2
+              maxItems: 2
+            description: Positions as [lng, lat] pairs.
+          description: Route geometries as [lng, lat] positions.
+          maxItems: 3
+          minItems: 1
+        start_at:
+          type: string
+          format: date-time
+        hours:
+          type: integer
+          maximum: 48
+          minimum: 1
+          default: 48
+        load_lbs:
+          type: number
+          format: double
+          maximum: 80000
+          minimum: 1
+      required:
+      - load_lbs
+      - paths
+      - start_at
+    CorridorFrames:
+      type: object
+      properties:
+        level:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              nullable: true
+          readOnly: true
+        wind_mph:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              nullable: true
+          readOnly: true
+        rain_in_per_hr:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              nullable: true
+          readOnly: true
+        snow_in_per_hr:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              nullable: true
+          readOnly: true
+      required:
+      - level
+      - rain_in_per_hr
+      - snow_in_per_hr
+      - wind_mph
+    ErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - details
+      - message
+    ErrorResponse:
+      type: object
+      description: The shape of every error response; used for API documentation.
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorDetail'
+      required:
+      - error
+    Hazard:
+      type: object
+      properties:
+        hazard:
+          $ref: '#/components/schemas/HazardEnum'
+        value:
+          type: number
+          format: double
+        level:
+          allOf:
+          - $ref: '#/components/schemas/RiskLevelEnum'
+          readOnly: true
+        raised_by_load:
+          type: boolean
+      required:
+      - hazard
+      - level
+      - raised_by_load
+      - value
+    HazardEnum:
+      enum:
+      - wind
+      - rain
+      - snow
+      type: string
+      description: |-
+        * `wind` - wind
+        * `rain` - rain
+        * `snow` - snow
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    LatLng:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
+    LatLngRequest:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
+    Place:
+      type: object
+      properties:
+        name:
+          type: string
+        location:
+          $ref: '#/components/schemas/LatLng'
+      required:
+      - location
+      - name
+    Recommendation:
+      type: object
+      properties:
+        route_id:
+          type: string
+        reason:
+          type: string
+        advisories:
+          type: array
+          items:
+            type: string
+      required:
+      - advisories
+      - reason
+      - route_id
+    Risk:
+      type: object
+      properties:
+        level:
+          allOf:
+          - $ref: '#/components/schemas/RiskLevelEnum'
+          readOnly: true
+        score:
+          type: integer
+        drivers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hazard'
+        hazards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hazard'
+      required:
+      - drivers
+      - hazards
+      - level
+      - score
+    RiskLevelEnum:
+      type: string
+      enum:
+      - low
+      - moderate
+      - high
+      - severe
+      - no_travel
+    RouteOption:
+      type: object
+      properties:
+        id:
+          type: string
+        geometry:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+            minItems: 2
+            maxItems: 2
+          description: Positions as [lng, lat] pairs.
+        summary:
+          $ref: '#/components/schemas/RouteSummary'
+        checkpoints:
+          type: array
+          items:
+            $ref: '#/components/schemas/Checkpoint'
+      required:
+      - checkpoints
+      - geometry
+      - id
+      - summary
+    RouteSummary:
+      type: object
+      properties:
+        distance_miles:
+          type: number
+          format: double
+        duration_seconds:
+          type: number
+          format: double
+        average_risk:
+          type: number
+          format: double
+        worst_level:
+          allOf:
+          - $ref: '#/components/schemas/RiskLevelEnum'
+          readOnly: true
+          nullable: true
+        miles_by_level:
+          type: object
+          properties:
+            low:
+              type: number
+            moderate:
+              type: number
+            high:
+              type: number
+            severe:
+              type: number
+            no_travel:
+              type: number
+          required:
+          - low
+          - moderate
+          - high
+          - severe
+          - no_travel
+          readOnly: true
+        unrated_miles:
+          type: number
+          format: double
+      required:
+      - average_risk
+      - distance_miles
+      - duration_seconds
+      - miles_by_level
+      - unrated_miles
+      - worst_level
+    TripPlan:
+      type: object
+      properties:
+        departure_at:
+          type: string
+          format: date-time
+        load_lbs:
+          type: number
+          format: double
+        checkpoint_interval_miles:
+          type: integer
+        recommendation:
+          $ref: '#/components/schemas/Recommendation'
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteOption'
+          description: Ranked best first.
+      required:
+      - checkpoint_interval_miles
+      - departure_at
+      - load_lbs
+      - recommendation
+      - routes
+    TripPlanInputRequest:
+      type: object
+      properties:
+        origin:
+          $ref: '#/components/schemas/LatLngRequest'
+        destination:
+          $ref: '#/components/schemas/LatLngRequest'
+        departure_at:
+          type: string
+          format: date-time
+          description: ISO 8601 with a UTC offset, e.g. 2026-12-04T06:00:00-07:00.
+        load_lbs:
+          type: number
+          format: double
+          maximum: 80000
+          minimum: 1
+        checkpoint_interval_miles:
+          allOf:
+          - $ref: '#/components/schemas/CheckpointIntervalMilesEnum'
+          default: 25
+      required:
+      - departure_at
+      - destination
+      - load_lbs
+      - origin
+    Weather:
+      type: object
+      properties:
+        wind_mph:
+          type: number
+          format: double
+        gust_mph:
+          type: number
+          format: double
+        rain_in_per_hr:
+          type: number
+          format: double
+        snow_in_per_hr:
+          type: number
+          format: double
+      required:
+      - gust_mph
+      - rain_in_per_hr
+      - snow_in_per_hr
+      - wind_mph

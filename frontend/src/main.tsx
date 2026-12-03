@@ -1,8 +1,10 @@
+import '@/index.css'
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { App } from '@/app/App'
-import '@/index.css'
+import { AppProviders } from '@/app/providers'
 
 const rootElement = document.getElementById('root')
 if (!rootElement) {
@@ -11,6 +13,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <App />
+    <AppProviders>
+      <App />
+    </AppProviders>
   </StrictMode>,
 )

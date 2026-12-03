@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Placeholder URLs only; the frontend tests depend on it.
+!frontend/.env.test
 
 # Python
 __pycache__/
@@ -20,7 +22,8 @@ node_modules/
 dist/
 coverage/
 
-# Editors / OS
+# Editors / OS / local tooling
+.claude/
 .idea/
 .vscode/*
 !.vscode/extensions.json

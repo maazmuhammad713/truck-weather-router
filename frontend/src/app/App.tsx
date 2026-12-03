@@ -1,7 +1,7 @@
+import { AppShell } from '@/components/layout/AppShell'
+import { MapView } from '@/components/map/MapView'
+import { PlannerPanel } from '@/features/trip-planner/components/PlannerPanel'
+
 export function App() {
-  return (
-    <main>
-      <h1>Truck Weather Router</h1>
-    </main>
-  )
+  return <AppShell sidebar={<PlannerPanel />} main={<MapView />} />
 }

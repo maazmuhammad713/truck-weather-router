@@ -4,7 +4,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.core.api.fields import CoordinateField, PositionsField
-from apps.risk.levels import RISK_LEVEL_SLUGS, RiskLevel
+from apps.risk.levels import RISK_LEVEL_SLUGS, Hazard, RiskLevel
 
 MAX_LOAD_LBS = 80_000
 CHECKPOINT_INTERVALS_MILES = (10, 25, 50)
@@ -56,7 +56,7 @@ class WeatherSerializer(serializers.Serializer[Any]):
 
 
 class HazardSerializer(serializers.Serializer[Any]):
-    hazard = serializers.CharField()
+    hazard = serializers.ChoiceField(choices=[hazard.value for hazard in Hazard])
     value = serializers.FloatField()
     level = RiskLevelField()
     raised_by_load = serializers.BooleanField()

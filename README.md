@@ -42,4 +42,16 @@ App: http://localhost:5173
 | Types | `mypy .` | `pnpm typecheck` |
 | Tests | `pytest --cov` | `pnpm test` |
 
+## API contract
+
+`backend/openapi.yaml` is the committed API schema, and `frontend/src/types/api.gen.ts` is generated from it, so the
+frontend's request and response types always match the backend. After changing an endpoint:
+
+```powershell
+cd backend; python manage.py spectacular --file openapi.yaml
+cd ../frontend; pnpm gen:api
+```
+
+A backend test fails when `openapi.yaml` is out of date, and CI fails when the generated types are.
+
 Git hooks: `pre-commit install` (from the repository root, with the backend venv active).
