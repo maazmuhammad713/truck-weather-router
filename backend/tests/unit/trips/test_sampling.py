@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from apps.core.geo import haversine_miles
-from apps.trips.domain.sampling import sample_route
+from apps.trips.domain.sampling import checkpoint_interval_for, sample_route
 from tests.fakes import make_route
 
 # Due north along a meridian: about 138 miles, driven at 60 mph.
@@ -66,3 +66,19 @@ def test_zero_length_route_has_start_and_end_only() -> None:
 def test_rejects_non_positive_interval() -> None:
     with pytest.raises(ValueError, match="positive"):
         sample_route(NORTHBOUND, 0)
+
+
+@pytest.mark.parametrize(
+    ("route_miles", "requested", "expected"),
+    [
+        (138, 10, 10),  # 15 checkpoints fit
+        (600, 10, 25),  # 61 at 10 mi is too many; 25 at 25 mi fit
+        (1_500, 25, 50),
+        (2_500, 50, 50),  # exactly 51 checkpoints
+        (3_000, 10, 60),  # past the widest standard spacing
+    ],
+)
+def test_widens_the_spacing_to_stay_within_the_checkpoint_budget(
+    route_miles: float, requested: int, expected: int
+) -> None:
+    assert checkpoint_interval_for(route_miles, requested, max_checkpoints=51) == expected

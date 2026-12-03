@@ -1,3 +1,6 @@
+import math
+from collections.abc import Sequence
+
 from apps.core.geo import cumulative_miles, interpolate, locate_along
 from apps.integrations.ports.routing import Route
 from apps.trips.domain.models import RoutePoint
@@ -5,6 +8,30 @@ from apps.trips.domain.models import RoutePoint
 # A final interval shorter than this share of the spacing is merged into the previous one,
 # so the destination does not get a checkpoint a few hundred metres after the last one.
 MIN_FINAL_INTERVAL_SHARE = 0.25
+
+CHECKPOINT_INTERVALS_MILES = (10, 25, 50)
+
+
+def checkpoint_interval_for(
+    route_miles: float,
+    requested_miles: int,
+    *,
+    max_checkpoints: int,
+    intervals: Sequence[int] = CHECKPOINT_INTERVALS_MILES,
+) -> int:
+    """The requested spacing, or the next wider standard one that keeps a route of
+    `route_miles` within `max_checkpoints` (origin and destination included).
+
+    Past the widest standard spacing, the spacing grows to whatever fits.
+    """
+
+    def fits(interval: float) -> bool:
+        return math.ceil(route_miles / interval) + 1 <= max_checkpoints
+
+    for interval in sorted(i for i in {*intervals, requested_miles} if i >= requested_miles):
+        if fits(interval):
+            return interval
+    return math.ceil(route_miles / (max_checkpoints - 1))
 
 
 def sample_route(route: Route, interval_miles: float) -> list[RoutePoint]:

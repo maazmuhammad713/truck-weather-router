@@ -42,6 +42,17 @@ class TestCorridorForecast:
         body.update(changes)
         return client.post(self.URL, data=body, content_type="application/json")
 
+    def test_compresses_responses_for_clients_that_accept_it(self, client: Client) -> None:
+        response = client.post(
+            self.URL,
+            data={"paths": [PATH], "start_at": NOW.isoformat(), "hours": 4, "load_lbs": 45_000},
+            content_type="application/json",
+            headers={"Accept-Encoding": "gzip"},
+        )
+
+        assert response.status_code == 200
+        assert response["Content-Encoding"] == "gzip"
+
     def test_returns_frames_per_hour(self, client: Client) -> None:
         response = self.post(client)
 

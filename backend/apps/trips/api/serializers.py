@@ -5,9 +5,9 @@ from rest_framework import serializers
 
 from apps.core.api.fields import CoordinateField, PositionsField
 from apps.risk.levels import RISK_LEVEL_SLUGS, Hazard, RiskLevel
+from apps.trips.domain.sampling import CHECKPOINT_INTERVALS_MILES
 
 MAX_LOAD_LBS = 80_000
-CHECKPOINT_INTERVALS_MILES = (10, 25, 50)
 
 
 class TripPlanInputSerializer(serializers.Serializer[Any]):

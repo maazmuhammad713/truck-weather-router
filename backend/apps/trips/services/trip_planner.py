@@ -1,4 +1,5 @@
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from string import ascii_uppercase
 
@@ -7,9 +8,9 @@ from django.utils import timezone
 from apps.integrations.ports.routing import Route
 from apps.integrations.ports.weather import LocationForecast, WeatherProvider
 from apps.risk.model import DEFAULT_RISK_MODEL, RiskModel, WeatherConditions
-from apps.trips.domain.models import Checkpoint, RouteOption, RoutePoint, TripPlan
+from apps.trips.domain.models import Checkpoint, Recommendation, RouteOption, RoutePoint, TripPlan
 from apps.trips.domain.ranking import rank_routes, recommend
-from apps.trips.domain.sampling import sample_route
+from apps.trips.domain.sampling import checkpoint_interval_for, sample_route
 from apps.trips.domain.scoring import score_route
 from apps.trips.services.route_alternatives import RouteAlternativesFinder
 from apps.trips.services.types import PlanningPolicy, TripRequest
@@ -50,7 +51,12 @@ class TripPlanner:
         )
         validate_arrival_within_horizon(latest_arrival, now=now, forecast_horizon=horizon)
 
-        sampled = [sample_route(route, request.checkpoint_interval_miles) for route in routes]
+        interval = checkpoint_interval_for(
+            max(route.distance_miles for route in routes),
+            request.checkpoint_interval_miles,
+            max_checkpoints=self._policy.max_checkpoints_per_route,
+        )
+        sampled = [sample_route(route, interval) for route in routes]
         forecasts = self._weather.hourly_forecasts(
             [point.coordinate for points in sampled for point in points],
             start=request.departure_at,
@@ -65,12 +71,19 @@ class TripPlanner:
             options.append(self._build_option(route_id, route, points, route_forecasts, request))
 
         ranked = rank_routes(options)
+        recommendation = recommend(ranked)
+        if interval != request.checkpoint_interval_miles:
+            recommendation = _with_advisory(
+                recommendation,
+                f"Checked the weather every {interval} mi instead of every "
+                f"{request.checkpoint_interval_miles} mi to keep this long trip manageable.",
+            )
         return TripPlan(
             departure_at=request.departure_at,
             load_lbs=request.load_lbs,
-            checkpoint_interval_miles=request.checkpoint_interval_miles,
+            checkpoint_interval_miles=interval,
             routes=tuple(ranked),
-            recommendation=recommend(ranked),
+            recommendation=recommendation,
         )
 
     def _build_option(
@@ -103,3 +116,7 @@ class TripPlanner:
             )
             risk = self._risk_model.assess(conditions, load_lbs=request.load_lbs)
         return Checkpoint(point=point, eta=eta, weather=weather, risk=risk)
+
+
+def _with_advisory(recommendation: Recommendation, advisory: str) -> Recommendation:
+    return replace(recommendation, advisories=(*recommendation.advisories, advisory))

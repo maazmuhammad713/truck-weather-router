@@ -108,7 +108,11 @@ class CachedWeatherProvider:
                 [points[i] for i in missing], start=start, end=end
             )
             fresh = {keys[i]: forecast for i, forecast in zip(missing, fetched, strict=True)}
-            self._backend.set_many(fresh, self._timeout)
+            # A point without hours means its provider call failed; ask again next time.
+            self._backend.set_many(
+                {key: forecast for key, forecast in fresh.items() if forecast.hours},
+                self._timeout,
+            )
             cached.update(fresh)
 
         # Rebuild with the caller's exact coordinate; the cached entry may be for a point a

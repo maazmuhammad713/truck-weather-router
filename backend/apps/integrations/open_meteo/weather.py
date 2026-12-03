@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from itertools import batched
@@ -12,6 +13,8 @@ from apps.integrations.open_meteo.client import OpenMeteoClient
 from apps.integrations.open_meteo.schemas import HourlySeries, LocationResponse
 from apps.integrations.ports.weather import HourlyWeather, LocationForecast
 
+logger = logging.getLogger(__name__)
+
 HOURLY_VARIABLES = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall")
 
 
@@ -20,6 +23,8 @@ class OpenMeteoWeather:
 
     Points are sent in batches (one request per batch, run concurrently) to keep URLs short.
     Coordinates are rounded to about 100 m, well below the forecast models' grid spacing.
+    If some batches fail, their points come back with no hours (and so go unrated) rather
+    than failing the whole request; only when every batch fails is the error raised.
     """
 
     forecast_horizon = timedelta(days=16)
@@ -46,11 +51,33 @@ class OpenMeteoWeather:
         window = (floor_hour(start), ceil_hour(end))
         batches = list(batched(points, self._points_per_request, strict=False))
         results = map_concurrently(
-            lambda batch: self._fetch(batch, *window),
+            lambda batch: self._fetch_or_error(batch, *window),
             batches,
             max_workers=self._max_concurrent_requests,
         )
-        return [forecast for batch_result in results for forecast in batch_result]
+        errors = [result for result in results if isinstance(result, ProviderError)]
+        if errors and len(errors) == len(results):
+            raise errors[0]
+        if errors:
+            logger.warning(
+                "%s of %s weather batches failed; their points are left without forecasts.",
+                len(errors),
+                len(results),
+                exc_info=errors[0],
+            )
+        return [
+            forecast
+            for batch, result in zip(batches, results, strict=True)
+            for forecast in (result if isinstance(result, list) else _without_data(batch))
+        ]
+
+    def _fetch_or_error(
+        self, points: Sequence[Coordinate], start: datetime, end: datetime
+    ) -> list[LocationForecast] | ProviderError:
+        try:
+            return self._fetch(points, start, end)
+        except ProviderError as error:
+            return error
 
     def _fetch(
         self, points: Sequence[Coordinate], start: datetime, end: datetime
@@ -80,6 +107,10 @@ class OpenMeteoWeather:
             LocationForecast(coordinate=point, hours=_to_hours(location.hourly))
             for point, location in zip(points, locations, strict=True)
         ]
+
+
+def _without_data(points: Sequence[Coordinate]) -> list[LocationForecast]:
+    return [LocationForecast(coordinate=point, hours=()) for point in points]
 
 
 def _to_hours(series: HourlySeries) -> tuple[HourlyWeather, ...]:

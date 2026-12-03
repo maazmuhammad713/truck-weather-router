@@ -21,3 +21,9 @@ class PlanningPolicy:
     # Allows planning a trip that started a moment ago without a clock-skew failure.
     departure_grace: timedelta = timedelta(hours=1)
     min_trip_miles: float = 1.0
+    # Bounds the weather lookups for very long trips; past this the checkpoints spread out.
+    max_checkpoints_per_route: int = 100
+
+    def __post_init__(self) -> None:
+        if self.max_checkpoints_per_route < 2:
+            raise ValueError("A route needs room for at least its origin and destination.")

@@ -152,3 +152,30 @@ def test_validates_forecast_window(
 
 def test_exposes_forecast_horizon(weather: OpenMeteoWeather) -> None:
     assert weather.forecast_horizon == timedelta(days=16)
+
+
+def test_failed_batches_leave_their_points_without_forecasts(
+    client: OpenMeteoClient, respx_mock: respx.MockRouter
+) -> None:
+    payload = load_json("open_meteo/forecast_two_locations.json")
+    respx_mock.get(FORECAST_URL).mock(
+        side_effect=[httpx.Response(200, json=payload), httpx.Response(503)]
+    )
+    weather = OpenMeteoWeather(client, points_per_request=2, max_concurrent_requests=1)
+
+    forecasts = weather.hourly_forecasts(
+        [DENVER, SALT_LAKE_CITY] * 2, start=FIRST_HOUR, end=FIRST_HOUR
+    )
+
+    assert [f.coordinate for f in forecasts] == [DENVER, SALT_LAKE_CITY] * 2
+    assert [bool(f.hours) for f in forecasts] == [True, True, False, False]
+
+
+def test_raises_when_every_batch_fails(
+    client: OpenMeteoClient, respx_mock: respx.MockRouter
+) -> None:
+    respx_mock.get(FORECAST_URL).respond(503)
+    weather = OpenMeteoWeather(client, points_per_request=1)
+
+    with pytest.raises(ProviderError):
+        weather.hourly_forecasts([DENVER, SALT_LAKE_CITY], start=FIRST_HOUR, end=FIRST_HOUR)

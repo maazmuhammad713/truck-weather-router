@@ -11,7 +11,7 @@ from apps.integrations.ports.weather import HourlyWeather
 from apps.risk.levels import RiskLevel
 from apps.trips.services.route_alternatives import RouteAlternativesFinder
 from apps.trips.services.trip_planner import TripPlanner
-from apps.trips.services.types import TripRequest
+from apps.trips.services.types import PlanningPolicy, TripRequest
 from tests.fakes import (
     NOW,
     FakeRoutingProvider,
@@ -38,6 +38,7 @@ REQUEST = TripRequest(
 def build_planner(
     weather_provider: FakeWeatherProvider | None = None,
     routes: tuple[Route, ...] = (DIRECT, EASTERN),
+    policy: PlanningPolicy | None = None,
 ) -> tuple[TripPlanner, FakeRoutingProvider, FakeWeatherProvider]:
     routing = FakeRoutingProvider(routes)
     weather_provider = weather_provider or FakeWeatherProvider()
@@ -45,6 +46,7 @@ def build_planner(
         alternatives=RouteAlternativesFinder(routing),
         weather=weather_provider,
         clock=lambda: NOW,
+        policy=policy,
     )
     return trip_planner, routing, weather_provider
 
@@ -134,3 +136,23 @@ def test_marks_checkpoints_without_forecast_as_unrated() -> None:
     assert all(c.risk is None and c.weather is None for c in option.checkpoints)
     assert option.score.unrated_miles == pytest.approx(DIRECT.distance_miles)
     assert any("unavailable" in advisory for advisory in plan.recommendation.advisories)
+
+
+def test_spreads_checkpoints_out_on_very_long_trips() -> None:
+    # The direct route is about 138 mi: 15 checkpoints at 10 mi, 7 at 25 mi.
+    trip_planner, _, _ = build_planner(
+        routes=(DIRECT,), policy=PlanningPolicy(max_checkpoints_per_route=8)
+    )
+
+    plan = trip_planner.plan(replace(REQUEST, checkpoint_interval_miles=10))
+
+    assert plan.checkpoint_interval_miles == 25
+    assert len(plan.routes[0].checkpoints) <= 8
+    assert plan.recommendation.advisories[-1].startswith(
+        "Checked the weather every 25 mi instead of every 10 mi"
+    )
+
+
+def test_policy_needs_room_for_both_ends() -> None:
+    with pytest.raises(ValueError, match="origin and destination"):
+        PlanningPolicy(max_checkpoints_per_route=1)

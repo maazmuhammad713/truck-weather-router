@@ -89,3 +89,16 @@ def test_weather_cache_is_keyed_by_window(backend: LocMemCache) -> None:
 
     assert len(inner.calls) == 2
     assert weather.forecast_horizon == inner.forecast_horizon
+
+
+def test_weather_does_not_cache_points_the_provider_could_not_forecast(
+    backend: LocMemCache,
+) -> None:
+    inner = FakeWeatherProvider(available=False)
+    weather = CachedWeatherProvider(inner, timeout_seconds=60, backend=backend)
+    window = {"start": NOW, "end": NOW + timedelta(hours=3)}
+
+    weather.hourly_forecasts([A], **window)
+    weather.hourly_forecasts([A], **window)
+
+    assert len(inner.calls) == 2
