@@ -61,7 +61,7 @@ it('plans a trip and shows the routes in the list and on the map', async () => {
   expect(screen.queryByRole('heading', { name: 'How it works' })).not.toBeInTheDocument()
 })
 
-it('shows a planning failure with a way to retry', async () => {
+it('explains a trip that cannot be routed and what to change', async () => {
   const user = renderApp()
   mockApi('POST', '/api/v1/trips/plan/', () =>
     json(
@@ -78,9 +78,30 @@ it('shows a planning failure with a way to retry', async () => {
 
   await planDenverToCheyenne(user)
 
-  expect(await screen.findByRole('alert')).toHaveTextContent(
-    'No truck route connects these places.',
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('No truck route connects these places.')
+  expect(alert).toHaveTextContent('Try a nearby town or a different destination.')
+  expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+})
+
+it('offers a retry when the server fails', async () => {
+  const user = renderApp()
+  mockApi('POST', '/api/v1/trips/plan/', () =>
+    json(
+      {
+        error: {
+          code: 'provider_error',
+          message: 'An upstream service returned an unexpected response.',
+          details: {},
+        },
+      },
+      500,
+    ),
   )
+
+  await planDenverToCheyenne(user)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('unexpected response')
 
   mockApi('POST', '/api/v1/trips/plan/', () => json(tripPlan()))
   await user.click(screen.getByRole('button', { name: 'Try again' }))

@@ -68,7 +68,7 @@ it('draws the forecast under the routes and the truck at the origin', async () =
   expect(source?.plays).toBe(1)
   await vi.waitFor(() => expect(source?.playing).toBe(false))
   expect(truck().lngLat).toEqual([-104.99, 39.74])
-  expect(screen.getByRole('status')).toHaveTextContent('Truck at 0.0 mi of 100 mi')
+  expect(screen.getByText('Truck at 0.0 mi of 100 mi')).toBeVisible()
 })
 
 it('scrubs the heatmap and the truck together without re-rendering the map', async () => {
@@ -83,7 +83,7 @@ it('scrubs the heatmap and the truck together without re-rendering the map', asy
   expect(heatmapFrames(map)).toHaveLength(before + 1)
   expect(slider).toHaveValue('1')
   expect(screen.getByText('+1 h')).toBeVisible()
-  expect(screen.getByRole('status')).toHaveTextContent('Truck at 60 mi of 100 mi')
+  expect(screen.getByText('Truck at 60 mi of 100 mi')).toBeVisible()
   expect((truck().lngLat as number[])[1]).toBeGreaterThan(40.46)
 })
 
@@ -167,10 +167,10 @@ it('follows the selected route and cleans up when removed', async () => {
   const { map, rerender } = renderOnMap(<WeatherTimeline plan={tripPlan()} />)
   await screen.findByRole('group', { name: 'Weather layer' })
   act(() => useForecastTimeline.getState().setFrame(2))
-  expect(screen.getByRole('status')).toHaveTextContent('Truck has arrived')
+  expect(screen.getByText('Truck has arrived')).toBeVisible()
 
   act(() => useRouteSelection.getState().selectRoute('B'))
-  expect(screen.getByRole('status')).toHaveTextContent('Truck has arrived')
+  expect(screen.getByText('Truck has arrived')).toBeVisible()
   expect(truck().lngLat).toEqual([-104.99, 41.18])
 
   act(() => useForecastTimeline.getState().setFrame(1))

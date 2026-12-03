@@ -109,18 +109,22 @@ export function ForecastTimeline({
         </div>
       )}
 
-      <p className={styles.status} role="status">
-        {overlay === 'loading' && 'Loading the weather overlay… '}
-        {overlay === 'unavailable' && (
-          <>
-            Weather overlay unavailable.{' '}
-            <button type="button" className={styles.link} onClick={onRetryOverlay}>
-              Retry
-            </button>{' '}
-          </>
-        )}
-        {track && describeTruck(track, timeAtFrame(startTime, frame))}
-      </p>
+      <div className={styles.status}>
+        {/* Announced when the overlay changes state; the truck line updates every frame
+            during playback and stays out of the live region. */}
+        <p role="status">
+          {overlay === 'loading' && 'Loading the weather overlay…'}
+          {overlay === 'unavailable' && (
+            <>
+              Weather overlay unavailable.{' '}
+              <button type="button" className={styles.link} onClick={onRetryOverlay}>
+                Retry
+              </button>
+            </>
+          )}
+        </p>
+        {track && <p>{describeTruck(track, timeAtFrame(startTime, frame))}</p>}
+      </div>
     </section>
   )
 }

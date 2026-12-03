@@ -43,6 +43,12 @@
   min-width: 0;
 }
 
+@media (768px <= width < 1024px) {
+  .shell {
+    --sidebar-width: 320px;
+  }
+}
+
 @media (width < 768px) {
   .shell {
     grid-template-areas:

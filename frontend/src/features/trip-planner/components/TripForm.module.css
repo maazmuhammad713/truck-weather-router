@@ -16,6 +16,14 @@
 
 .row {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
   gap: var(--space-3);
+}
+
+/* The sidebar narrows on tablets; a date-time input needs the full width there. */
+@media (768px <= width < 1024px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
