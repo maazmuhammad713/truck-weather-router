@@ -1,0 +1,100 @@
+{
+  "type": "FeatureCollection",
+  "bbox": [-104.99, 39.74, -104.9, 39.8],
+  "features": [
+    {
+      "type": "Feature",
+      "bbox": [-104.99, 39.74, -104.9, 39.8],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-104.99, 39.74],
+          [-104.98, 39.75],
+          [-104.95, 39.78],
+          [-104.9, 39.8]
+        ]
+      },
+      "properties": {
+        "segments": [
+          {
+            "distance": 9700.0,
+            "duration": 540.0,
+            "steps": [
+              {
+                "distance": 5600.0,
+                "duration": 360.0,
+                "type": 11,
+                "instruction": "Head northeast on Main Street",
+                "name": "Main Street",
+                "way_points": [0, 2]
+              },
+              {
+                "distance": 4100.0,
+                "duration": 180.0,
+                "type": 0,
+                "instruction": "Turn left onto I-70",
+                "name": "I-70",
+                "way_points": [2, 3]
+              },
+              {
+                "distance": 0.0,
+                "duration": 0.0,
+                "type": 10,
+                "instruction": "Arrive at your destination",
+                "name": "-",
+                "way_points": [3, 3]
+              }
+            ]
+          }
+        ],
+        "summary": { "distance": 9700.0, "duration": 540.0 },
+        "way_points": [0, 3]
+      }
+    },
+    {
+      "type": "Feature",
+      "bbox": [-104.99, 39.74, -104.9, 39.8],
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-104.99, 39.74],
+          [-104.96, 39.73],
+          [-104.9, 39.8]
+        ]
+      },
+      "properties": {
+        "segments": [
+          {
+            "distance": 11200.0,
+            "duration": 660.0,
+            "steps": [
+              {
+                "distance": 11200.0,
+                "duration": 660.0,
+                "type": 11,
+                "instruction": "Head east on Colfax Avenue",
+                "name": "Colfax Avenue",
+                "way_points": [0, 2]
+              },
+              {
+                "distance": 0.0,
+                "duration": 0.0,
+                "type": 10,
+                "instruction": "Arrive at your destination",
+                "name": "-",
+                "way_points": [2, 2]
+              }
+            ]
+          }
+        ],
+        "summary": { "distance": 11200.0, "duration": 660.0 },
+        "way_points": [0, 2]
+      }
+    }
+  ],
+  "metadata": {
+    "attribution": "openrouteservice.org | OpenStreetMap contributors",
+    "service": "routing",
+    "query": { "profile": "driving-hgv", "format": "geojson" }
+  }
+}

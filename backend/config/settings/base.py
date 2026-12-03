@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "drf_spectacular",
+    "apps.integrations",
 ]
 
 MIDDLEWARE = [
@@ -76,6 +77,18 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
 }
 
+OPENROUTESERVICE = {
+    "API_KEY": env.str("OPENROUTESERVICE_API_KEY", default=""),
+    "BASE_URL": env.str("OPENROUTESERVICE_BASE_URL", default="https://api.openrouteservice.org"),
+    "TIMEOUT_SECONDS": env.float("OPENROUTESERVICE_TIMEOUT_SECONDS", default=20.0),
+}
+OPEN_METEO = {
+    "BASE_URL": env.str("OPEN_METEO_BASE_URL", default="https://api.open-meteo.com"),
+    "TIMEOUT_SECONDS": env.float("OPEN_METEO_TIMEOUT_SECONDS", default=15.0),
+}
+# ISO 3166 country codes that place search is limited to; empty means worldwide.
+GEOCODING_COUNTRIES: list[str] = env.list("GEOCODING_COUNTRIES", default=["US", "CA"])
+
 LOG_LEVEL = env.str("LOG_LEVEL", default="INFO")
 LOGGING = {
     "version": 1,
@@ -89,5 +102,8 @@ LOGGING = {
     "root": {"handlers": ["console"], "level": LOG_LEVEL},
     "loggers": {
         "django": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        # httpx logs full URLs, query strings included; BaseHttpClient logs a redacted line.
+        "httpx": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "httpcore": {"handlers": ["console"], "level": "WARNING", "propagate": False},
     },
 }

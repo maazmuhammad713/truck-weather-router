@@ -36,7 +36,7 @@ known-first-party = ["apps", "config", "tests"]
 python_version = "3.14"
 strict = true
 warn_unreachable = true
-plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main", "pydantic.mypy"]
 exclude = ["^\\.venv/", "^staticfiles/"]
 
 [[tool.mypy.overrides]]

@@ -1,0 +1,31 @@
+{
+  "geocoding": { "version": "0.2", "query": { "text": "Denver", "size": 2 } },
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-104.984853, 39.738453] },
+      "properties": {
+        "id": "85928879",
+        "layer": "locality",
+        "name": "Denver",
+        "country_a": "USA",
+        "region": "Colorado",
+        "label": "Denver, CO, USA"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": { "type": "Point", "coordinates": [-76.140823, 40.233157] },
+      "properties": {
+        "id": "85977539",
+        "layer": "locality",
+        "name": "Denver",
+        "country_a": "USA",
+        "region": "Pennsylvania",
+        "label": "Denver, PA, USA"
+      }
+    }
+  ],
+  "bbox": [-104.984853, 39.738453, -76.140823, 40.233157]
+}
