@@ -3,6 +3,9 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 api_v1 = [
     path("", include("apps.core.api.urls")),
+    path("places/", include("apps.places.api.urls")),
+    path("trips/", include("apps.trips.api.urls")),
+    path("weather/", include("apps.corridor.api.urls")),
 ]
 
 urlpatterns = [

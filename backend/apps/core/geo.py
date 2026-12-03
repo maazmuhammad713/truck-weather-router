@@ -5,6 +5,7 @@ on a single continent.
 """
 
 import math
+from bisect import bisect_right
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -62,6 +63,63 @@ def cumulative_miles(points: Sequence[Coordinate]) -> list[float]:
     for start, end in pairwise(points):
         totals.append(totals[-1] + haversine_miles(start, end))
     return totals
+
+
+def locate_along(cumulative: Sequence[float], mark: float) -> tuple[int, float]:
+    """Find the segment containing distance `mark` along a polyline.
+
+    `cumulative` is the output of `cumulative_miles`. Returns `(index, fraction)` such that
+    the position is `fraction` of the way from point `index` to point `index + 1`. Marks
+    outside the polyline are clamped to its ends.
+    """
+    if len(cumulative) < 2:
+        raise ValueError("A polyline needs at least two points.")
+    last_segment = len(cumulative) - 2
+    index = min(max(bisect_right(cumulative, mark) - 1, 0), last_segment)
+    start, end = cumulative[index], cumulative[index + 1]
+    if end <= start:
+        return index, 0.0
+    return index, min(max((mark - start) / (end - start), 0.0), 1.0)
+
+
+def resample(points: Sequence[Coordinate], step_miles: float) -> list[Coordinate]:
+    """Points spaced `step_miles` apart along the polyline, always including both ends."""
+    if step_miles <= 0:
+        raise ValueError("Resampling step must be positive.")
+    if len(points) < 2:
+        return list(points)
+    cumulative = cumulative_miles(points)
+    total = cumulative[-1]
+    marks = [step_miles * n for n in range(math.ceil(total / step_miles))] + [total]
+    samples = []
+    for mark in marks:
+        index, fraction = locate_along(cumulative, mark)
+        samples.append(interpolate(points[index], points[index + 1], fraction))
+    return samples
+
+
+def initial_bearing_degrees(a: Coordinate, b: Coordinate) -> float:
+    """Compass bearing (0 = north, clockwise) of the great circle from `a` towards `b`."""
+    lat1, lat2 = math.radians(a.lat), math.radians(b.lat)
+    d_lng = math.radians(b.lng - a.lng)
+    x = math.sin(d_lng) * math.cos(lat2)
+    y = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(d_lng)
+    return math.degrees(math.atan2(x, y)) % 360
+
+
+def destination_point(origin: Coordinate, bearing_degrees: float, miles: float) -> Coordinate:
+    """The point reached by travelling `miles` from `origin` along `bearing_degrees`."""
+    angular = miles / EARTH_RADIUS_MILES
+    bearing = math.radians(bearing_degrees)
+    lat1, lng1 = math.radians(origin.lat), math.radians(origin.lng)
+    lat2 = math.asin(
+        math.sin(lat1) * math.cos(angular) + math.cos(lat1) * math.sin(angular) * math.cos(bearing)
+    )
+    lng2 = lng1 + math.atan2(
+        math.sin(bearing) * math.sin(angular) * math.cos(lat1),
+        math.cos(angular) - math.sin(lat1) * math.sin(lat2),
+    )
+    return Coordinate(lat=math.degrees(lat2), lng=(math.degrees(lng2) + 540) % 360 - 180)
 
 
 @dataclass(frozen=True, slots=True)

@@ -19,6 +19,9 @@ class RiskLevel(IntEnum):
         return self.name.replace("_", " ").title()
 
 
+RISK_LEVEL_SLUGS = tuple(level.slug for level in RiskLevel)
+
+
 class Hazard(StrEnum):
     WIND = "wind"
     RAIN = "rain"

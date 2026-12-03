@@ -1,13 +1,23 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from typing import Any, cast
 
 import pytest
 from pytest_django.fixtures import Settings
 
+from apps.corridor.dependencies import corridor_forecaster
+from apps.corridor.services import CorridorForecaster
 from apps.integrations import factory
+from apps.integrations.caching import (
+    CachedGeocodingProvider,
+    CachedRoutingProvider,
+    CachedWeatherProvider,
+)
 from apps.integrations.checks import check_provider_credentials
 from apps.integrations.open_meteo.weather import OpenMeteoWeather
 from apps.integrations.openrouteservice.geocoding import OpenRouteServiceGeocoding
 from apps.integrations.openrouteservice.routing import OpenRouteServiceRouting
+from apps.trips.dependencies import trip_planner
+from apps.trips.services.trip_planner import TripPlanner
 
 
 @pytest.fixture(autouse=True)
@@ -25,14 +35,34 @@ def fresh_factory() -> Iterator[None]:
         provider.cache_clear()
 
 
-def test_factory_builds_configured_providers() -> None:
-    assert isinstance(factory.routing_provider(), OpenRouteServiceRouting)
-    assert isinstance(factory.geocoding_provider(), OpenRouteServiceGeocoding)
-    assert isinstance(factory.weather_provider(), OpenMeteoWeather)
+@pytest.mark.parametrize(
+    ("build", "cache_type", "provider_type"),
+    [
+        (factory.routing_provider, CachedRoutingProvider, OpenRouteServiceRouting),
+        (factory.geocoding_provider, CachedGeocodingProvider, OpenRouteServiceGeocoding),
+        (factory.weather_provider, CachedWeatherProvider, OpenMeteoWeather),
+    ],
+)
+def test_factory_builds_cached_configured_providers(
+    build: Callable[[], object], cache_type: type, provider_type: type
+) -> None:
+    provider: Any = build()
+
+    assert isinstance(provider, cache_type)
+    assert isinstance(cast(Any, provider)._inner, provider_type)
 
 
 def test_factory_reuses_instances() -> None:
     assert factory.routing_provider() is factory.routing_provider()
+
+
+def test_services_are_assembled_from_the_factory_providers() -> None:
+    planner = trip_planner()
+    forecaster = corridor_forecaster()
+
+    assert isinstance(planner, TripPlanner)
+    assert isinstance(forecaster, CorridorForecaster)
+    assert cast(Any, forecaster)._weather is factory.weather_provider()
 
 
 def test_missing_api_key_is_reported(settings: Settings) -> None:

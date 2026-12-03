@@ -67,6 +67,13 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.core.api.exception_handler.api_exception_handler",
+    # Endpoints spend upstream provider quota, so each client is rate limited per endpoint.
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.ScopedRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {
+        "places": env.str("THROTTLE_PLACES", default="120/min"),
+        "trip_plans": env.str("THROTTLE_TRIP_PLANS", default="20/min"),
+        "corridor_forecasts": env.str("THROTTLE_CORRIDOR_FORECASTS", default="20/min"),
+    },
 }
 
 SPECTACULAR_SETTINGS = {
@@ -75,6 +82,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {"RiskLevelEnum": "apps.risk.levels.RISK_LEVEL_SLUGS"},
 }
 
 OPENROUTESERVICE = {

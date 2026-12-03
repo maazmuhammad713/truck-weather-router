@@ -39,6 +39,9 @@ class OpenRouteServiceRouting:
 
         body: dict[str, Any] = {
             "coordinates": [point.to_lng_lat() for point in request.waypoints],
+            # Snap each point to the nearest usable road however far away it is; the default
+            # radius is a few hundred metres, which fails for detour points in open country.
+            "radiuses": [-1] * len(request.waypoints),
             "instructions": True,
             "geometry_simplify": False,
             "units": "m",

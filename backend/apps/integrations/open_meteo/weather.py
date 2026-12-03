@@ -7,12 +7,12 @@ from apps.core.concurrency import map_concurrently
 from apps.core.exceptions import ProviderError
 from apps.core.geo import Coordinate
 from apps.core.http.payload import parse_payload
+from apps.core.timeutils import ceil_hour, floor_hour
 from apps.integrations.open_meteo.client import OpenMeteoClient
 from apps.integrations.open_meteo.schemas import HourlySeries, LocationResponse
 from apps.integrations.ports.weather import HourlyWeather, LocationForecast
 
 HOURLY_VARIABLES = ("wind_speed_10m", "wind_gusts_10m", "rain", "showers", "snowfall")
-ONE_HOUR = timedelta(hours=1)
 
 
 class OpenMeteoWeather:
@@ -43,7 +43,7 @@ class OpenMeteoWeather:
         if end < start:
             raise ValueError("Forecast window ends before it starts.")
 
-        window = (_floor_hour(start), _ceil_hour(end))
+        window = (floor_hour(start), ceil_hour(end))
         batches = list(batched(points, self._points_per_request, strict=False))
         results = map_concurrently(
             lambda batch: self._fetch(batch, *window),
@@ -108,12 +108,3 @@ def _to_hours(series: HourlySeries) -> tuple[HourlyWeather, ...]:
             )
         )
     return tuple(hours)
-
-
-def _floor_hour(moment: datetime) -> datetime:
-    return moment.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
-
-
-def _ceil_hour(moment: datetime) -> datetime:
-    floored = _floor_hour(moment)
-    return floored if floored == moment.astimezone(UTC) else floored + ONE_HOUR
