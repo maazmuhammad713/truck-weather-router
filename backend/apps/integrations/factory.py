@@ -29,11 +29,11 @@ WEATHER_TTL_SECONDS = 30 * 60  # Forecast models refresh roughly hourly.
 
 
 @cache
-def _openrouteservice_client() -> OpenRouteServiceClient:
+def _openrouteservice_client(base_url_setting: str) -> OpenRouteServiceClient:
     config = settings.OPENROUTESERVICE
     return OpenRouteServiceClient(
         api_key=config["API_KEY"],
-        base_url=config["BASE_URL"],
+        base_url=config[base_url_setting],
         timeout_seconds=config["TIMEOUT_SECONDS"],
     )
 
@@ -41,7 +41,7 @@ def _openrouteservice_client() -> OpenRouteServiceClient:
 @cache
 def routing_provider() -> RoutingProvider:
     return CachedRoutingProvider(
-        OpenRouteServiceRouting(_openrouteservice_client()),
+        OpenRouteServiceRouting(_openrouteservice_client("ROUTING_BASE_URL")),
         timeout_seconds=ROUTES_TTL_SECONDS,
     )
 
@@ -50,7 +50,7 @@ def routing_provider() -> RoutingProvider:
 def geocoding_provider() -> GeocodingProvider:
     return CachedGeocodingProvider(
         OpenRouteServiceGeocoding(
-            _openrouteservice_client(), countries=settings.GEOCODING_COUNTRIES
+            _openrouteservice_client("GEOCODING_BASE_URL"), countries=settings.GEOCODING_COUNTRIES
         ),
         timeout_seconds=PLACES_TTL_SECONDS,
     )

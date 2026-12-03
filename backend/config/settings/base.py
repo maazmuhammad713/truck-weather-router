@@ -92,7 +92,13 @@ SPECTACULAR_SETTINGS = {
 
 OPENROUTESERVICE = {
     "API_KEY": env.str("OPENROUTESERVICE_API_KEY", default=""),
-    "BASE_URL": env.str("OPENROUTESERVICE_BASE_URL", default="https://api.openrouteservice.org"),
+    # Directions and place search are separate services under the HeiGIT API gateway.
+    "ROUTING_BASE_URL": env.str(
+        "OPENROUTESERVICE_ROUTING_BASE_URL", default="https://api.heigit.org/openrouteservice"
+    ),
+    "GEOCODING_BASE_URL": env.str(
+        "OPENROUTESERVICE_GEOCODING_BASE_URL", default="https://api.heigit.org/pelias/v1"
+    ),
     "TIMEOUT_SECONDS": env.float("OPENROUTESERVICE_TIMEOUT_SECONDS", default=20.0),
 }
 OPEN_METEO = {

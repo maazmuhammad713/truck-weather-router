@@ -16,10 +16,10 @@ class OpenRouteServiceGeocoding:
         self._countries = tuple(countries)
 
     def search(self, text: str, *, limit: int) -> list[Place]:
-        return self._query("/geocode/search", text, limit)
+        return self._query("/search", text, limit)
 
     def autocomplete(self, text: str, *, limit: int) -> list[Place]:
-        return self._query("/geocode/autocomplete", text, limit)
+        return self._query("/autocomplete", text, limit)
 
     def _query(self, path: str, text: str, limit: int) -> list[Place]:
         params: dict[str, Any] = {"text": text, "size": limit}

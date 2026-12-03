@@ -17,8 +17,10 @@ from apps.integrations.ports.geocoding import Place
 from apps.integrations.ports.routing import RouteNotFoundError, RouteRequest, TripTooLongError
 from tests.fixtures import load_json
 
-BASE_URL = "https://ors.test"
+BASE_URL = "https://ors.test/openrouteservice"
 DIRECTIONS_URL = f"{BASE_URL}/v2/directions/driving-hgv/geojson"
+# Place search is a separate service with its own versioned base path.
+GEOCODING_BASE_URL = "https://ors.test/pelias/v1"
 
 DOWNTOWN_DENVER = Coordinate(lat=39.74, lng=-104.99)
 DENVER_AIRPORT_ROAD = Coordinate(lat=39.80, lng=-104.90)
@@ -29,6 +31,14 @@ SALT_LAKE_CITY = Coordinate(lat=40.76, lng=-111.89)
 def client() -> Iterator[OpenRouteServiceClient]:
     with OpenRouteServiceClient(
         api_key="secret-key", base_url=BASE_URL, retry_policy=RetryPolicy(max_attempts=1)
+    ) as instance:
+        yield instance
+
+
+@pytest.fixture
+def geocoding_client() -> Iterator[OpenRouteServiceClient]:
+    with OpenRouteServiceClient(
+        api_key="secret-key", base_url=GEOCODING_BASE_URL, retry_policy=RetryPolicy(max_attempts=1)
     ) as instance:
         yield instance
 
@@ -263,12 +273,12 @@ class TestElapsedSeconds:
 
 class TestGeocoding:
     def test_search_limits_countries_and_parses_places(
-        self, client: OpenRouteServiceClient, respx_mock: respx.MockRouter
+        self, geocoding_client: OpenRouteServiceClient, respx_mock: respx.MockRouter
     ) -> None:
-        route = respx_mock.get(f"{BASE_URL}/geocode/search").respond(
+        route = respx_mock.get(f"{GEOCODING_BASE_URL}/search").respond(
             json=load_json("openrouteservice/geocode_search.json")
         )
-        geocoding = OpenRouteServiceGeocoding(client, countries=["US", "CA"])
+        geocoding = OpenRouteServiceGeocoding(geocoding_client, countries=["US", "CA"])
 
         places = geocoding.search("Denver", limit=2)
 
@@ -282,11 +292,11 @@ class TestGeocoding:
         assert params["boundary.country"] == "US,CA"
 
     def test_autocomplete_without_country_filter(
-        self, client: OpenRouteServiceClient, respx_mock: respx.MockRouter
+        self, geocoding_client: OpenRouteServiceClient, respx_mock: respx.MockRouter
     ) -> None:
-        route = respx_mock.get(f"{BASE_URL}/geocode/autocomplete").respond(
+        route = respx_mock.get(f"{GEOCODING_BASE_URL}/autocomplete").respond(
             json={"type": "FeatureCollection", "features": []}
         )
 
-        assert OpenRouteServiceGeocoding(client).autocomplete("Den", limit=5) == []
+        assert OpenRouteServiceGeocoding(geocoding_client).autocomplete("Den", limit=5) == []
         assert "boundary.country" not in route.calls.last.request.url.params

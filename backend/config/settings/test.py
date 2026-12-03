@@ -7,7 +7,8 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}
 
 OPENROUTESERVICE = {
     "API_KEY": "test-key",
-    "BASE_URL": "https://ors.test",
+    "ROUTING_BASE_URL": "https://ors.test",
+    "GEOCODING_BASE_URL": "https://pelias.test/v1",
     "TIMEOUT_SECONDS": 1.0,
 }
 OPEN_METEO = {"BASE_URL": "https://open-meteo.test", "TIMEOUT_SECONDS": 1.0}
