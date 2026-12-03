@@ -1,4 +1,4 @@
-import { boundsOf, cumulativeMiles, haversineMiles, sliceLine } from './geo'
+import { boundsOf, cumulativeMiles, haversineMiles, pointAtMile, sliceLine } from './geo'
 
 // Due north along a meridian: one degree of latitude is about 69.09 miles.
 const NORTHBOUND = [
@@ -68,4 +68,27 @@ it('finds the bounds of several lines', () => {
     [-104, 41],
   ])
   expect(boundsOf([])).toBeNull()
+})
+
+describe('pointAtMile', () => {
+  const line = [
+    [0, 0],
+    [0, 1],
+    [0, 2],
+  ]
+  const cumulative = cumulativeMiles(line)
+
+  it('interpolates along the line and clamps to its ends', () => {
+    const [lng, lat] = pointAtMile(line, cumulative, (cumulative[2] ?? 0) * 0.75)
+
+    expect(lng).toBe(0)
+    expect(lat).toBeCloseTo(1.5)
+    expect(pointAtMile(line, cumulative, -5)).toEqual([0, 0])
+    expect(pointAtMile(line, cumulative, 1e6)).toEqual([0, 2])
+  })
+
+  it('handles lines too short to travel along', () => {
+    expect(pointAtMile([[3, 4]], [0], 10)).toEqual([3, 4])
+    expect(pointAtMile([], [], 10)).toEqual([0, 0])
+  })
 })

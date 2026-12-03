@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner'
 import { env } from '@/config/env'
 
 import { MapContext } from './map-context'
+import { addSlotLayers } from './map-slots'
 import styles from './MapView.module.css'
 
 // MapLibre looks for its worker next to its own module, which bundling relocates.
@@ -47,6 +48,7 @@ export function MapView({ children }: MapViewProps) {
     let loaded = false
     instance.once('load', () => {
       loaded = true
+      addSlotLayers(instance)
       setMap(instance)
     })
     instance.on('error', ({ error }) => {

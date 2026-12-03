@@ -29,9 +29,11 @@ it('draws alternatives, the selected route by risk, and its checkpoints', () => 
   const { map } = renderOnMap(<RouteMapLayers plan={plan} />)
 
   expect(map.layerIds()).toEqual([
+    'slot-weather',
     'routes-alternative',
     'route-risk-casing',
     'route-risk',
+    'slot-routes',
     'checkpoints',
   ])
   // The recommended route A is drawn by risk; only B is drawn as an alternative.
@@ -59,9 +61,11 @@ it('draws route lines under the basemap labels and checkpoints above them', () =
   act(() => map.emit('load'))
 
   expect(map.layerIds()).toEqual([
+    'slot-weather',
     'routes-alternative',
     'route-risk-casing',
     'route-risk',
+    'slot-routes',
     'place-labels',
     'checkpoints',
   ])
@@ -108,7 +112,7 @@ it('removes its layers, sources and listeners when unmounted', () => {
 
   rerender(<MapView />)
 
-  expect(map.layerIds()).toEqual([])
+  expect(map.layerIds()).toEqual(['slot-weather', 'slot-routes'])
   expect(map.sources.size).toBe(0)
   expect(map.listenerCount('click', 'routes-alternative')).toBe(0)
   expect(map.listenerCount('click', 'checkpoints')).toBe(0)

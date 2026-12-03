@@ -1,13 +1,11 @@
 import { AppShell } from '@/components/layout/AppShell'
 import { MapView } from '@/components/map/MapView'
-import { RiskLegend } from '@/components/risk/RiskLegend'
 import { RouteMapLayers } from '@/features/route-map/components/RouteMapLayers'
 import { useTripPlan } from '@/features/trip-planner/api/plan-trip'
 import { PlannerPanel } from '@/features/trip-planner/components/PlannerPanel'
+import { WeatherTimeline } from '@/features/weather-heatmap/components/WeatherTimeline'
 import { useRouteSelection } from '@/stores/route-selection.store'
 import type { TripPlanRequest } from '@/types/api'
-
-import styles from './App.module.css'
 
 export function App() {
   const tripPlan = useTripPlan()
@@ -38,10 +36,8 @@ export function App() {
         <MapView>
           {plan && (
             <>
-              <RouteMapLayers key={tripPlan.submittedAt} plan={plan} />
-              <div className={styles.legend}>
-                <RiskLegend />
-              </div>
+              <RouteMapLayers key={`routes-${tripPlan.submittedAt}`} plan={plan} />
+              <WeatherTimeline key={`weather-${tripPlan.submittedAt}`} plan={plan} />
             </>
           )}
         </MapView>

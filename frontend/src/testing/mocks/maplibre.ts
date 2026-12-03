@@ -13,8 +13,11 @@ type Layer = { id: string; type: string; source?: string; filter?: unknown } & R
   unknown
 >
 
-class FakeGeoJsonSource {
+/** A GeoJSON or canvas source, depending on what the app adds. */
+class FakeSource {
   data: unknown
+  playing = false
+  plays = 0
   readonly options: Record<string, unknown>
 
   constructor(options: Record<string, unknown>) {
@@ -26,6 +29,15 @@ class FakeGeoJsonSource {
     this.data = data
     return this
   }
+
+  play(): void {
+    this.playing = true
+    this.plays += 1
+  }
+
+  pause(): void {
+    this.playing = false
+  }
 }
 
 export class FakeMap {
@@ -34,7 +46,7 @@ export class FakeMap {
   readonly options: Record<string, unknown>
   readonly controls: unknown[] = []
   readonly touchZoomRotate = { disableRotation: () => {} }
-  readonly sources = new globalThis.Map<string, FakeGeoJsonSource>()
+  readonly sources = new globalThis.Map<string, FakeSource>()
   readonly layers: Layer[] = []
   readonly featureStates = new globalThis.Map<string, Record<string, unknown>>()
   readonly canvas = { style: { cursor: '' } }
@@ -97,11 +109,11 @@ export class FakeMap {
 
   addSource(id: string, options: Record<string, unknown>): this {
     if (this.sources.has(id)) throw new Error(`Source "${id}" already exists.`)
-    this.sources.set(id, new FakeGeoJsonSource(options))
+    this.sources.set(id, new FakeSource(options))
     return this
   }
 
-  getSource(id: string): FakeGeoJsonSource | undefined {
+  getSource(id: string): FakeSource | undefined {
     return this.sources.get(id)
   }
 
@@ -156,6 +168,12 @@ export class FakeMap {
     for (const key of this.featureStates.keys()) {
       if (key.startsWith(`${source}:`)) this.featureStates.delete(key)
     }
+  }
+
+  setLayoutProperty(layerId: string, name: string, value: unknown): this {
+    const layer = this.getLayer(layerId)
+    if (layer) layer.layout = { ...(layer.layout as object | undefined), [name]: value }
+    return this
   }
 
   fitBounds(bounds: unknown): this {
@@ -213,6 +231,32 @@ export class FakePopup {
   }
 }
 
+export class FakeMarker {
+  static added: FakeMarker[] = []
+
+  readonly element: HTMLElement
+  lngLat: unknown = null
+
+  constructor({ element }: { element: HTMLElement }) {
+    this.element = element
+  }
+
+  setLngLat(lngLat: unknown): this {
+    this.lngLat = lngLat
+    return this
+  }
+
+  addTo(_map: unknown): this {
+    FakeMarker.added.push(this)
+    return this
+  }
+
+  remove(): this {
+    FakeMarker.added = FakeMarker.added.filter((marker) => marker !== this)
+    return this
+  }
+}
+
 export function setWorkerUrl(_url: string): void {}
 
 export class NavigationControl {
@@ -223,4 +267,4 @@ export class NavigationControl {
   }
 }
 
-export { FakeMap as Map, FakePopup as Popup }
+export { FakeMap as Map, FakeMarker as Marker, FakePopup as Popup }

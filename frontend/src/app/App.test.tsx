@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { json, mockApi } from '@/testing/api-mock'
+import { corridorForecast } from '@/testing/fixtures/corridor-forecast'
 import { CHEYENNE, DENVER, tripPlan } from '@/testing/fixtures/trip-plan'
 import { FakeMap } from '@/testing/mocks/maplibre'
 
@@ -25,6 +26,7 @@ function renderApp() {
 }
 
 async function planDenverToCheyenne(user: ReturnType<typeof userEvent.setup>) {
+  mockApi('POST', '/api/v1/weather/corridor/', () => json(corridorForecast()))
   mockApi('GET', '/api/v1/places/', (request) =>
     json(new URL(request.url).searchParams.get('q')?.startsWith('Den') ? [DENVER] : [CHEYENNE]),
   )
@@ -54,6 +56,8 @@ it('plans a trip and shows the routes in the list and on the map', async () => {
   )
   expect(screen.getByRole('button', { name: /Route B/ })).toBeVisible()
   expect(FakeMap.latest().layerIds()).toContain('route-risk')
+  expect(await screen.findByRole('group', { name: 'Weather layer' })).toBeVisible()
+  expect(FakeMap.latest().layerIds()).toContain('weather-heatmap')
   expect(screen.queryByRole('heading', { name: 'How it works' })).not.toBeInTheDocument()
 })
 

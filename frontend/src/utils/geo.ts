@@ -49,6 +49,16 @@ function pointAt(line: readonly Position[], cumulative: readonly number[], mile:
   }
 }
 
+/** The position `mile` miles along `line`, clamped to its ends. */
+export function pointAtMile(
+  line: readonly Position[],
+  cumulative: readonly number[],
+  mile: number,
+): [number, number] {
+  if (line.length < 2) return lngLat(line[0] ?? [0, 0])
+  return pointAt(line, cumulative, mile).position
+}
+
 /** The part of `line` between two distances along it, with interpolated ends. */
 export function sliceLine(
   line: readonly Position[],

@@ -10,6 +10,13 @@ import { CheckpointsLayer } from './CheckpointsLayer'
 import { SelectedRouteLayer } from './SelectedRouteLayer'
 
 const FIT_PADDING_PX = 64
+// Leaves room for the forecast timeline panel along the bottom of the map.
+const FIT_PADDING = {
+  top: FIT_PADDING_PX,
+  right: FIT_PADDING_PX,
+  left: FIT_PADDING_PX,
+  bottom: FIT_PADDING_PX + 160,
+}
 
 /** Draws one trip plan. Mount it with a new `key` per plan so it refits the view. */
 export function RouteMapLayers({ plan }: { plan: TripPlan }) {
@@ -22,7 +29,7 @@ export function RouteMapLayers({ plan }: { plan: TripPlan }) {
     if (!bounds) return
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     map.fitBounds(bounds, {
-      padding: FIT_PADDING_PX,
+      padding: FIT_PADDING,
       maxZoom: 11,
       duration: reduceMotion ? 0 : 800,
     })

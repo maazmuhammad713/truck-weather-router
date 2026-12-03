@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 
-import { useMap } from '@/components/map/map-context'
-import { firstSymbolLayerId, useGeoJsonLayers } from '@/components/map/use-geojson-layers'
+import { MAP_SLOTS } from '@/components/map/map-slots'
+import { useGeoJsonLayers } from '@/components/map/use-geojson-layers'
 import type { RouteOption } from '@/types/api'
 
 import { riskColourExpression } from '../utils/map-styles'
@@ -11,13 +11,12 @@ const SOURCE_ID = 'route-risk'
 
 /** The selected route, coloured stretch by stretch with the risk its checkpoints found. */
 export function SelectedRouteLayer({ route }: { route: RouteOption }) {
-  const map = useMap()
   const data = useMemo(() => riskSegments(route), [route])
 
   useGeoJsonLayers({
     sourceId: SOURCE_ID,
     data,
-    beforeId: firstSymbolLayerId(map),
+    beforeId: MAP_SLOTS.routes,
     layers: [
       {
         id: 'route-risk-casing',

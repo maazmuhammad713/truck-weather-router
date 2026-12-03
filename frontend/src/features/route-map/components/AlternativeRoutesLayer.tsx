@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from 'react'
 
 import { useMap } from '@/components/map/map-context'
-import { firstSymbolLayerId, useGeoJsonLayers } from '@/components/map/use-geojson-layers'
+import { MAP_SLOTS } from '@/components/map/map-slots'
+import { useGeoJsonLayers } from '@/components/map/use-geojson-layers'
 import { useRouteSelection } from '@/stores/route-selection.store'
 import type { RouteOption } from '@/types/api'
 
@@ -26,7 +27,7 @@ export function AlternativeRoutesLayer({ routes, selectedRouteId }: AlternativeR
     sourceId: SOURCE_ID,
     data,
     promoteId: 'routeId',
-    beforeId: firstSymbolLayerId(map),
+    beforeId: MAP_SLOTS.routes,
     layers: [
       {
         id: LAYER_ID,

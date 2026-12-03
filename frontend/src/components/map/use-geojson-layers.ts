@@ -13,7 +13,7 @@ type GeoJsonLayersOptions = {
   layers: LayerSpecification[]
   /** Property used as the feature id, so feature state (e.g. hover) can target it. */
   promoteId?: string
-  /** Insert below this layer, e.g. below the basemap's labels. Read once, on mount. */
+  /** Insert below this layer, usually one of `MAP_SLOTS`. Read once, on mount. */
   beforeId?: string | undefined
 }
 
@@ -52,9 +52,4 @@ export function useGeoJsonLayers({
   }, [map, sourceId, data])
 
   return map
-}
-
-/** The first label layer of the basemap, so route lines can sit underneath place names. */
-export function firstSymbolLayerId(map: MapLibreMap): string | undefined {
-  return map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
 }
