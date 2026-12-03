@@ -14,6 +14,9 @@ from apps.integrations.caching import (
     CachedRoutingProvider,
     CachedWeatherProvider,
 )
+from apps.integrations.fallback import FallbackWeatherProvider
+from apps.integrations.nws.client import NwsClient
+from apps.integrations.nws.weather import NwsWeather
 from apps.integrations.open_meteo.client import OpenMeteoClient
 from apps.integrations.open_meteo.weather import OpenMeteoWeather
 from apps.integrations.openrouteservice.client import OpenRouteServiceClient
@@ -58,10 +61,22 @@ def geocoding_provider() -> GeocodingProvider:
 
 @cache
 def weather_provider() -> WeatherProvider:
-    config = settings.OPEN_METEO
+    open_meteo, nws = settings.OPEN_METEO, settings.NWS
     return CachedWeatherProvider(
-        OpenMeteoWeather(
-            OpenMeteoClient(base_url=config["BASE_URL"], timeout_seconds=config["TIMEOUT_SECONDS"])
+        FallbackWeatherProvider(
+            OpenMeteoWeather(
+                OpenMeteoClient(
+                    base_url=open_meteo["BASE_URL"], timeout_seconds=open_meteo["TIMEOUT_SECONDS"]
+                )
+            ),
+            # Covers the US only; elsewhere points stay unrated while Open-Meteo is down.
+            NwsWeather(
+                NwsClient(
+                    base_url=nws["BASE_URL"],
+                    user_agent=nws["USER_AGENT"],
+                    timeout_seconds=nws["TIMEOUT_SECONDS"],
+                )
+            ),
         ),
         timeout_seconds=WEATHER_TTL_SECONDS,
     )

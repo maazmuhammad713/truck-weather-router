@@ -1,0 +1,9 @@
+{
+  "type": "Feature",
+  "properties": {
+    "gridId": "BOU",
+    "gridX": 63,
+    "gridY": 62,
+    "forecastGridData": "https://api.weather.gov/gridpoints/BOU/63,62"
+  }
+}

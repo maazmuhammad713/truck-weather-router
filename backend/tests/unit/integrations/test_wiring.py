@@ -13,6 +13,8 @@ from apps.integrations.caching import (
     CachedWeatherProvider,
 )
 from apps.integrations.checks import check_provider_credentials
+from apps.integrations.fallback import FallbackWeatherProvider
+from apps.integrations.nws.weather import NwsWeather
 from apps.integrations.open_meteo.weather import OpenMeteoWeather
 from apps.integrations.openrouteservice.geocoding import OpenRouteServiceGeocoding
 from apps.integrations.openrouteservice.routing import OpenRouteServiceRouting
@@ -40,7 +42,7 @@ def fresh_factory() -> Iterator[None]:
     [
         (factory.routing_provider, CachedRoutingProvider, OpenRouteServiceRouting),
         (factory.geocoding_provider, CachedGeocodingProvider, OpenRouteServiceGeocoding),
-        (factory.weather_provider, CachedWeatherProvider, OpenMeteoWeather),
+        (factory.weather_provider, CachedWeatherProvider, FallbackWeatherProvider),
     ],
 )
 def test_factory_builds_cached_configured_providers(
@@ -50,6 +52,13 @@ def test_factory_builds_cached_configured_providers(
 
     assert isinstance(provider, cache_type)
     assert isinstance(cast(Any, provider)._inner, provider_type)
+
+
+def test_weather_falls_back_from_open_meteo_to_nws() -> None:
+    combined: Any = cast(Any, factory.weather_provider())._inner
+
+    assert isinstance(combined._primary, OpenMeteoWeather)
+    assert isinstance(combined._fallback, NwsWeather)
 
 
 def test_factory_reuses_instances() -> None:

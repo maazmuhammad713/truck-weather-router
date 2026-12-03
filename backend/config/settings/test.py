@@ -12,3 +12,4 @@ OPENROUTESERVICE = {
     "TIMEOUT_SECONDS": 1.0,
 }
 OPEN_METEO = {"BASE_URL": "https://open-meteo.test", "TIMEOUT_SECONDS": 1.0}
+NWS = {"BASE_URL": "https://nws.test", "USER_AGENT": "tests", "TIMEOUT_SECONDS": 1.0}

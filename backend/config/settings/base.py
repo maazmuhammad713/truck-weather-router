@@ -105,6 +105,13 @@ OPEN_METEO = {
     "BASE_URL": env.str("OPEN_METEO_BASE_URL", default="https://api.open-meteo.com"),
     "TIMEOUT_SECONDS": env.float("OPEN_METEO_TIMEOUT_SECONDS", default=15.0),
 }
+# US National Weather Service: the fallback when Open-Meteo is unavailable. It asks clients
+# to identify themselves; append a contact (site or email) to the User-Agent if you can.
+NWS = {
+    "BASE_URL": env.str("NWS_BASE_URL", default="https://api.weather.gov"),
+    "USER_AGENT": env.str("NWS_USER_AGENT", default="truck-weather-router/1.0"),
+    "TIMEOUT_SECONDS": env.float("NWS_TIMEOUT_SECONDS", default=15.0),
+}
 # ISO 3166 country codes that place search is limited to; empty means worldwide.
 GEOCODING_COUNTRIES: list[str] = env.list("GEOCODING_COUNTRIES", default=["US", "CA"])
 

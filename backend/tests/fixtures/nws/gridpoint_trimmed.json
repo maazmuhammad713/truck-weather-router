@@ -1,0 +1,32 @@
+{
+  "type": "Feature",
+  "properties": {
+    "updateTime": "2026-12-03T11:46:31+00:00",
+    "windSpeed": {
+      "uom": "wmoUnit:km_h-1",
+      "values": [
+        { "validTime": "2026-12-03T12:00:00+00:00/PT1H", "value": 16.09344 },
+        { "validTime": "2026-12-03T13:00:00+00:00/PT2H", "value": 32.18688 },
+        { "validTime": "2026-12-03T15:00:00+00:00/PT1H", "value": null }
+      ]
+    },
+    "windGust": {
+      "uom": "wmoUnit:km_h-1",
+      "values": [{ "validTime": "2026-12-03T12:00:00+00:00/PT2H", "value": 48.28032 }]
+    },
+    "quantitativePrecipitation": {
+      "uom": "wmoUnit:mm",
+      "values": [
+        { "validTime": "2026-12-03T12:00:00+00:00/PT2H", "value": 5.08 },
+        { "validTime": "2026-12-03T14:00:00+00:00/P1DT6H", "value": 0 }
+      ]
+    },
+    "snowfallAmount": {
+      "uom": "wmoUnit:mm",
+      "values": [
+        { "validTime": "2026-12-03T12:00:00+00:00/PT2H", "value": 25.4 },
+        { "validTime": "2026-12-03T14:00:00+00:00/PT6H", "value": 0 }
+      ]
+    }
+  }
+}
