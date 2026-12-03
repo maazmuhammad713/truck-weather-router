@@ -16,7 +16,7 @@ services:
     envVars:
       - key: DJANGO_SECRET_KEY
         generateValue: true
-      # The web app's origin, e.g. https://truck-weather-router.vercel.app
+      # The web app's origin, e.g. https://haul-weather-router.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         sync: false
       - key: OPENROUTESERVICE_API_KEY

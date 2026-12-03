@@ -57,6 +57,55 @@ why a moderate-looking wind is rated Severe.
 4. The hazards at that worst level are reported as its **drivers** (several when they tie, none
    when the level is Low).
 
+## From checkpoints to a recommendation
+
+Code: [`backend/apps/trips/domain/`](../backend/apps/trips/domain/).
+
+**Checkpoints.**
+- Checkpoints sit every 10, 25 or 50 miles along the route, plus the origin and destination.
+  A last gap shorter than a quarter of the spacing is merged into the previous one, so the
+  destination never gets a checkpoint a few hundred metres after the last one.
+- Routes that would need more than 100 checkpoints are given the next wider spacing (or wider
+  still), and the response says which spacing was used.
+
+**Forecast hour.**
+- A checkpoint's ETA is the departure time plus the route's own elapsed time at that point.
+- Its weather comes from the forecast hour nearest that ETA, within 90 minutes. With no forecast
+  that close, the checkpoint stays unrated.
+
+**Miles per level.**
+- Each checkpoint stands for the stretch of road halfway to each neighbour. Adding up those
+  stretches by level gives the miles a route spends at each level, and the total equals the
+  route's length.
+- Unrated checkpoints count as *unrated miles*. They are left out of the average rather than
+  treated as calm.
+
+**Average risk.** The mileage-weighted mean of the level scores (0–4), over the rated miles only.
+
+**Ranking.** Routes are compared on, in order:
+
+1. miles in No Travel conditions
+2. miles in Severe conditions
+3. miles in High conditions
+4. average risk
+5. travel time
+
+A criterion only matters when all earlier ones tie. Miles are compared to 0.1 mi and average
+risk to 0.01, so trivial differences don't outweigh a real gain further down the list, such as a
+much shorter drive. Routes that tie on everything keep the provider's order.
+
+**Reason.** The recommendation names the first criterion where the winner beats the runner-up,
+with both values, e.g. *"Fewest miles in Severe conditions: 12 mi vs 40 mi on route B."*
+
+**Advisories.**
+
+| Situation | Advisory |
+|---|---|
+| The best route still has No Travel miles | Every route is affected; suggest a later departure |
+| The best route has Severe miles | Say so |
+| Part of the route has no weather data | Report how many miles |
+| The checkpoint spacing was widened | Say which spacing was used |
+
 ## Invalid input
 
 Measurements and load must be finite and non-negative; anything else raises `ValueError`.
