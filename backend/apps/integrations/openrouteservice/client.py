@@ -20,7 +20,13 @@ class OpenRouteServiceClient(BaseHttpClient):
     provider_name = "openrouteservice"
 
     def __init__(self, *, api_key: str, base_url: str, **kwargs: Any):
-        super().__init__(base_url=base_url, headers={"Authorization": api_key}, **kwargs)
+        # The gateway enforces content negotiation, and GeoJSON directions are served as
+        # application/geo+json; a plain JSON Accept header is refused with 406.
+        super().__init__(
+            base_url=base_url,
+            headers={"Authorization": api_key, "Accept": "application/json, application/geo+json"},
+            **kwargs,
+        )
 
     def error_for_response(self, response: httpx.Response) -> ApplicationError:
         if response.status_code in (401, 403):

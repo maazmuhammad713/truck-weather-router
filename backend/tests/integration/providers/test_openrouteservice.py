@@ -69,6 +69,7 @@ class TestRoutingRequest:
 
         request = route.calls.last.request
         assert request.headers["Authorization"] == "secret-key"
+        assert "application/geo+json" in request.headers["Accept"]
         body = sent_body(route)
         assert body["coordinates"] == [[-104.99, 39.74], [-104.9, 39.8]]
         assert body["options"] == {
