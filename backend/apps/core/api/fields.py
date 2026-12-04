@@ -7,8 +7,10 @@ Large numeric payloads use custom fields that build plain lists directly; DRF's 
 """
 
 from collections.abc import Sequence
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -21,6 +23,23 @@ if TYPE_CHECKING:
 class LatLngSerializer(serializers.Serializer[Any]):
     lat = serializers.FloatField(min_value=-90, max_value=90)
     lng = serializers.FloatField(min_value=-180, max_value=180)
+
+
+class AwareDateTimeField(serializers.DateTimeField):
+    """A date-time that must carry its UTC offset.
+
+    DRF would read a bare `2026-12-04T06:00:00` in the server's time zone (UTC), silently
+    moving a trip by the client's offset. Requiring the offset removes the guess.
+    """
+
+    default_error_messages: ClassVar[dict[str, str | StrPromise]] = {
+        "naive": "Include a UTC offset, e.g. 2026-12-04T06:00:00-07:00.",
+    }
+
+    def enforce_timezone(self, value: datetime) -> datetime:
+        if timezone.is_naive(value):
+            self.fail("naive")
+        return super().enforce_timezone(value)
 
 
 @extend_schema_field(LatLngSerializer)

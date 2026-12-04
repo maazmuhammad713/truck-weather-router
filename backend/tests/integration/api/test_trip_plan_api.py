@@ -4,7 +4,7 @@ from typing import Any
 import pytest
 from django.test import Client
 
-from tests.fakes import NOW, FakeRoutingProvider
+from tests.fakes import NOW, FakeRoutingProvider, FakeWeatherProvider
 
 URL = "/api/v1/trips/plan/"
 
@@ -90,7 +90,9 @@ def test_defaults_checkpoint_interval(client: Client) -> None:
         ({"load_lbs": 90_000}, "load_lbs"),
         ({"checkpoint_interval_miles": 15}, "checkpoint_interval_miles"),
         ({"departure_at": "tomorrow"}, "departure_at"),
+        ({"departure_at": "2026-12-04T06:00:00"}, "departure_at"),
     ],
+    ids=["origin", "destination", "load-0", "load-90000", "interval", "not-a-time", "no-offset"],
 )
 def test_rejects_malformed_requests(client: Client, changes: dict[str, Any], field: str) -> None:
     response = post(client, payload(**changes))
@@ -110,6 +112,17 @@ def test_rejects_departure_in_the_past(client: Client) -> None:
         "message": "Departure time is in the past.",
         "details": {"field": "departure_at"},
     }
+
+
+def test_reports_missing_weather_instead_of_a_recommendation(
+    client: Client, weather_provider: FakeWeatherProvider
+) -> None:
+    weather_provider._available = False
+
+    response = post(client, payload())
+
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "weather_unavailable"
 
 
 def test_reports_unroutable_trips(client: Client, routing_provider: FakeRoutingProvider) -> None:

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -7,7 +8,11 @@ import pytest
 from apps.core.exceptions import InvalidInputError
 from apps.core.geo import Coordinate
 from apps.integrations.ports.routing import Route
-from apps.integrations.ports.weather import HourlyWeather
+from apps.integrations.ports.weather import (
+    HourlyWeather,
+    LocationForecast,
+    WeatherUnavailableError,
+)
 from apps.risk.levels import RiskLevel
 from apps.trips.services.route_alternatives import RouteAlternativesFinder
 from apps.trips.services.trip_planner import TripPlanner
@@ -127,15 +132,40 @@ def test_accepts_a_departure_moments_ago() -> None:
     assert plan.routes
 
 
+class ForecastsSouthOf(FakeWeatherProvider):
+    """Has no forecast for points north of `latitude`."""
+
+    def __init__(self, latitude: float):
+        super().__init__()
+        self._latitude = latitude
+
+    def hourly_forecasts(
+        self, points: Sequence[Coordinate], *, start: datetime, end: datetime
+    ) -> list[LocationForecast]:
+        return [
+            forecast if forecast.coordinate.lat <= self._latitude else replace(forecast, hours=())
+            for forecast in super().hourly_forecasts(points, start=start, end=end)
+        ]
+
+
 def test_marks_checkpoints_without_forecast_as_unrated() -> None:
-    trip_planner, _, _ = build_planner(FakeWeatherProvider(available=False), routes=(DIRECT,))
+    trip_planner, _, _ = build_planner(ForecastsSouthOf(40.0), routes=(DIRECT,))
 
     plan = trip_planner.plan(REQUEST)
 
     option = plan.routes[0]
-    assert all(c.risk is None and c.weather is None for c in option.checkpoints)
-    assert option.score.unrated_miles == pytest.approx(DIRECT.distance_miles)
+    unrated = [c for c in option.checkpoints if c.risk is None]
+    assert unrated
+    assert all(c.weather is None and c.point.coordinate.lat > 40.0 for c in unrated)
+    assert option.score.unrated_miles == pytest.approx(sum(c.point.covered_miles for c in unrated))
     assert any("unavailable" in advisory for advisory in plan.recommendation.advisories)
+
+
+def test_refuses_to_recommend_without_any_weather() -> None:
+    trip_planner, _, _ = build_planner(FakeWeatherProvider(available=False))
+
+    with pytest.raises(WeatherUnavailableError):
+        trip_planner.plan(REQUEST)
 
 
 def test_spreads_checkpoints_out_on_very_long_trips() -> None:

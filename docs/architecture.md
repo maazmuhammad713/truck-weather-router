@@ -56,8 +56,11 @@ providers are in use. Tests swap in fakes at the same seams.
 2. **Find routes:** `RouteAlternativesFinder` asks the routing provider for alternatives. If it
    returns fewer than three, it tries routes forced through detour points 15% and then 30% of
    the trip length to either side of the direct line. Candidates are rejected if they overlap an
-   accepted route by more than 85% or take more than 1.6× the fastest route's time. Routing uses
-   the gross weight (load + 35,000 lb tare) so weight-restricted roads are avoided.
+   accepted route by more than 85% or take more than 1.6× the fastest route's time. If that leaves
+   fewer than three, the most distinct of the rejected candidates are added under looser limits
+   (up to 95% overlap, 2× the time). They rank on their merits, so a weak extra option is listed
+   last and never recommended. Fewer than three come back only when no other road exists.
+   Routing uses the gross weight (load + 35,000 lb tare) so weight-restricted roads are avoided.
 3. **Sample:** `sample_route()` places checkpoints every 10, 25 or 50 miles, plus origin and
    destination, and interpolates each one's elapsed time from the route's own timings. Routes
    needing more than 100 checkpoints get a wider spacing, and the response says so.
@@ -65,7 +68,10 @@ providers are in use. Tests swap in fakes at the same seams.
    time window. Each checkpoint takes the forecast hour nearest its ETA.
 5. **Rate:** `RiskModel.assess()` turns each checkpoint's wind, rain and snow plus the load into a
    level and the hazards that drove it.
-6. **Score and rank:** `score_route()` adds up the miles at each level; each checkpoint covers half
+6. **No weather, no recommendation:** if not a single checkpoint got a forecast (say, a departure
+   beyond what the remaining provider covers), the request fails with `weather_unavailable`
+   rather than ranking routes on missing data.
+7. **Score and rank:** `score_route()` adds up the miles at each level; each checkpoint covers half
    the gap to each neighbour, so the miles add up to the route length. `rank_routes()` and
    `recommend()` pick the winner, explain the deciding criterion and add advisories, e.g. weather
    missing for part of the route.
@@ -121,13 +127,14 @@ Every error response has one shape:
 { "error": { "code": "provider_unavailable", "message": "…", "details": { "status": 429 } } }
 ```
 
-| Status | When |
-|---|---|
-| 422 | Invalid input (field-level details included) |
-| 404 | No route between the points, or unknown resource |
-| 429 | Client rate limit exceeded |
-| 502 | A provider answered with something unusable |
-| 503 | A provider is unavailable |
+| Status | Code | When |
+|---|---|---|
+| 400 | `invalid_request` | A field is missing, malformed or out of range. `details` maps each field to its messages, e.g. a load of 0 or a time without a UTC offset |
+| 422 | `invalid_input`, `trip_too_long` | The fields are valid but the request breaks a planning rule: departure in the past or beyond the forecast, origin and destination the same place |
+| 404 | `route_not_found` | No truck route connects the points |
+| 429 | `throttled` | Client rate limit exceeded |
+| 502 | `provider_error` | A provider answered with something unusable |
+| 503 | `provider_unavailable`, `weather_unavailable` | A provider is unavailable, or no checkpoint on any route could get a forecast. The API won't rank routes it has no weather for |
 
 Codes such as `route_not_found` and `trip_too_long` let the frontend suggest a next step.
 
@@ -162,7 +169,7 @@ allocating.
 
 | | Where | How |
 |---|---|---|
-| API | Render (Docker) | `render.yaml`. Multi-stage image running as non-root, gunicorn with threaded workers, WhiteNoise for static files. `HealthCheckMiddleware` answers `/api/v1/health/` before host checks, because the platform probes the container's internal address. |
+| API | Render (Docker) | `render.yaml`. Multi-stage image running as non-root, gunicorn with one 8-thread worker so every request shares the in-memory cache, WhiteNoise for static files. `HealthCheckMiddleware` answers `/api/v1/health/` before host checks, because the platform probes the container's internal address. |
 | Web | Vercel | Root `frontend/`, `frontend/vercel.json`. Hashed assets are cached for a year, and security headers are set. |
 | CI | GitHub Actions | Lint, types and tests for both apps. Checks the API types haven't drifted. Builds the image, runs `check --deploy` and waits for a healthy container. |
 

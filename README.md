@@ -12,9 +12,9 @@ API docs: [truck-weather-router-api.onrender.com/api/docs/](https://truck-weathe
 ## What it does
 
 1. **Input:** an origin, a destination, a departure time and the load in pounds.
-2. **Routes:** finds up to three distinct truck routes. It uses OpenRouteService's heavy-goods
+2. **Routes:** finds three distinct truck routes. It uses OpenRouteService's heavy-goods
    profile and, when the provider returns too few routes, adds routes forced through detour
-   points to either side.
+   points to either side. It shows fewer only when there is no other road to take.
 3. **Checkpoints:** places a checkpoint every 10, 25 or 50 miles along each route (your
    choice), estimates when the truck gets there, and looks up the forecast for that hour.
 4. **Risk levels:** rates every checkpoint Low, Moderate, High, Severe or No Travel from wind,

@@ -5,7 +5,16 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 from typing import Protocol
 
+from apps.core.exceptions import ProviderUnavailableError
 from apps.core.geo import Coordinate
+
+
+class WeatherUnavailableError(ProviderUnavailableError):
+    code = "weather_unavailable"
+    default_message = (
+        "No weather forecast is available for this trip right now. Try again in a few minutes, "
+        "or choose an earlier departure."
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -21,9 +21,12 @@ services:
         sync: false
       - key: OPENROUTESERVICE_API_KEY
         sync: false
-      # Free instances have 512 MB; two threaded workers fit comfortably.
+      # One process, so every request shares the in-memory cache. Raise it only together
+      # with CACHE_URL; each extra worker would otherwise warm its own cache from scratch.
       - key: WEB_CONCURRENCY
-        value: "2"
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "8"
       - key: LOG_LEVEL
         value: INFO
       # Optional shared cache, e.g. a Render Key Value instance's redis:// URL. Without it

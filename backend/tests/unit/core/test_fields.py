@@ -1,10 +1,31 @@
+from datetime import UTC
 from typing import Any
 
 import pytest
 from rest_framework import serializers
 
-from apps.core.api.fields import CoordinateField, NumberMatrixField, PositionsField
+from apps.core.api.fields import (
+    AwareDateTimeField,
+    CoordinateField,
+    NumberMatrixField,
+    PositionsField,
+)
 from apps.core.geo import Coordinate
+
+
+class TestAwareDateTimeField:
+    @pytest.mark.parametrize(
+        ("value", "utc_hour"),
+        [("2026-12-04T06:00:00-07:00", 13), ("2026-12-04T06:00:00Z", 6)],
+    )
+    def test_keeps_the_given_offset(self, value: str, utc_hour: int) -> None:
+        parsed = AwareDateTimeField().to_internal_value(value)
+
+        assert parsed.astimezone(UTC).hour == utc_hour
+
+    def test_rejects_times_without_an_offset(self) -> None:
+        with pytest.raises(serializers.ValidationError, match="Include a UTC offset"):
+            AwareDateTimeField().to_internal_value("2026-12-04T06:00:00")
 
 
 class TestCoordinateField:

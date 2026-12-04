@@ -2,7 +2,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from apps.core.api.fields import NumberMatrixField, PositionsField
+from apps.core.api.fields import AwareDateTimeField, NumberMatrixField, PositionsField
 
 MAX_PATHS = 3
 MAX_POINTS_PER_PATH = 20_000
@@ -17,7 +17,9 @@ class CorridorForecastInputSerializer(serializers.Serializer[Any]):
         max_length=MAX_PATHS,
         help_text="Route geometries as [lng, lat] positions.",
     )
-    start_at = serializers.DateTimeField()
+    start_at = AwareDateTimeField(
+        help_text="ISO 8601 with a UTC offset, e.g. 2026-12-04T06:00:00Z."
+    )
     hours = serializers.IntegerField(min_value=1, max_value=MAX_HOURS, default=MAX_HOURS)
     load_lbs = serializers.FloatField(min_value=1, max_value=MAX_LOAD_LBS)
 

@@ -6,7 +6,11 @@ from string import ascii_uppercase
 from django.utils import timezone
 
 from apps.integrations.ports.routing import Route
-from apps.integrations.ports.weather import LocationForecast, WeatherProvider
+from apps.integrations.ports.weather import (
+    LocationForecast,
+    WeatherProvider,
+    WeatherUnavailableError,
+)
 from apps.risk.model import DEFAULT_RISK_MODEL, RiskModel, WeatherConditions
 from apps.trips.domain.models import Checkpoint, Recommendation, RouteOption, RoutePoint, TripPlan
 from apps.trips.domain.ranking import rank_routes, recommend
@@ -69,6 +73,9 @@ class TripPlanner:
             route_forecasts = forecasts[offset : offset + len(points)]
             offset += len(points)
             options.append(self._build_option(route_id, route, points, route_forecasts, request))
+        # Ranking routes nobody has weather for would present a guess as a recommendation.
+        if all(checkpoint.risk is None for option in options for checkpoint in option.checkpoints):
+            raise WeatherUnavailableError(provider="weather")
 
         ranked = rank_routes(options)
         recommendation = recommend(ranked)

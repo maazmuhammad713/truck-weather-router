@@ -66,9 +66,30 @@ def test_rejects_detours_that_repeat_an_accepted_route() -> None:
 def test_rejects_detours_far_slower_than_the_fastest_route() -> None:
     routing = FakeRoutingProvider([DIRECT], via_route=through)
 
-    routes = find(routing, max_duration_ratio=1.01)
+    routes = find(routing, max_duration_ratio=1.01, fallback_max_duration_ratio=1.01)
 
     assert routes == [DIRECT]
+
+
+def test_slower_detours_make_up_the_numbers_as_a_last_resort() -> None:
+    # Every detour is over 1% slower, so none passes on its own merits...
+    routing = FakeRoutingProvider([DIRECT], via_route=through)
+
+    routes = find(routing, max_duration_ratio=1.01)
+
+    # ...but within the looser fallback limit they still give the driver three options.
+    assert len(routes) == 3
+    assert routes[0] == DIRECT
+
+
+def test_last_resort_routes_are_the_most_distinct_misses() -> None:
+    # A strict overlap limit rejects every detour; the fill takes the one least like DIRECT.
+    routing = FakeRoutingProvider([DIRECT], via_route=through)
+
+    routes = find(routing, max_overlap=0.01, target_count=2)
+
+    widest_detour = through(detour_via_point(ORIGIN, DESTINATION, 0.3))
+    assert routes == [DIRECT, widest_detour]
 
 
 def test_tries_wider_detours_when_closer_ones_fail() -> None:

@@ -350,7 +350,7 @@ Result: 329 backend tests (100% branch coverage). The image builds (316 MB) and 
 - **Found and fixed:** api.openrouteservice.org was shut down on 2026-11-24 and answers 410. Directions moved to `api.heigit.org/openrouteservice` and geocoding to `api.heigit.org/pelias/v1`, so each now has its own base URL setting. The same API key works.
 - **Health check:** `HealthCheckMiddleware` answers `/api/v1/health/` before host validation and the HTTPS redirect, because platform probes use the container's internal address.
 - **Deploy checks:** `core.W001`/`W002` warn when CORS origins are empty or not HTTPS. Silenced: `security.W003`, since there is no CSRF surface (no cookies), and `security.W021` (HSTS preload).
-- **Image:** multi-stage, non-root, statics collected at build. Gunicorn uses gthread with 2 workers × 4 threads and a 90 s timeout.
+- **Image:** multi-stage, non-root, statics collected at build. Gunicorn uses gthread with a 90 s timeout; one worker × 8 threads, so requests share the in-memory cache (two workers each warmed their own, making the same request 5 s or 23 s depending on which one answered).
 - **Container smoke test (local):**
   - The IP probe returns 200.
   - Plain HTTP gets a 301 to HTTPS.
@@ -375,6 +375,15 @@ Result: README rewritten (what it does, Mermaid architecture, local and Docker q
 - `docs/risk-model.md` (rules, boundaries, ranking, assumptions).
 - `docs/adr/`: 0001 provider choice, 0002 stateless (no database), 0003 heatmap frame strategy.
 - Walkthrough: demo → load change flips the recommendation → timeline → code tour of risk, ranking and tests → trade-offs.
+
+### Review fixes ✅
+An independent review and test pass against the live deployment found:
+- **No weather, but a recommendation anyway.** Ten days out, only NWS (7-day range) was answering, so every checkpoint was unrated and the plan still said "Equal weather risk". The planner now refuses with `weather_unavailable` (503) when no checkpoint has a forecast.
+- **Times without an offset were read as UTC.** `AwareDateTimeField` rejects them (400) on the trip and corridor endpoints.
+- **Inconsistent speed.** Two workers each warmed their own in-memory cache, so a repeat request took 5 s or 23 s depending on which one answered. The image now runs one worker with 8 threads by default.
+- **Fewer than three routes on short trips.** When the strict filters leave fewer than three, the most distinct rejected candidates fill in under looser limits (95% overlap, 2× time).
+- **Docs:** `architecture.md` listed invalid fields as 422; they are 400 (`invalid_request`), and only rule violations are 422.
+- **Checked and correct:** load and interval range checks, past departure, same origin and destination, a point in the ocean, and New York → Los Angeles (3 routes; 10 mi widened to 50 mi with an advisory shown in the app).
 
 ---
 

@@ -104,7 +104,10 @@ export interface components {
         CorridorForecastInputRequest: {
             /** @description Route geometries as [lng, lat] positions. */
             paths: number[][][];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description ISO 8601 with a UTC offset, e.g. 2026-12-04T06:00:00Z.
+             */
             start_at: string;
             /** @default 48 */
             hours: number;

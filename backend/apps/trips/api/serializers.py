@@ -3,7 +3,7 @@ from typing import Any
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.core.api.fields import CoordinateField, PositionsField
+from apps.core.api.fields import AwareDateTimeField, CoordinateField, PositionsField
 from apps.risk.levels import RISK_LEVEL_SLUGS, Hazard, RiskLevel
 from apps.trips.domain.sampling import CHECKPOINT_INTERVALS_MILES
 
@@ -13,7 +13,7 @@ MAX_LOAD_LBS = 80_000
 class TripPlanInputSerializer(serializers.Serializer[Any]):
     origin = CoordinateField()
     destination = CoordinateField()
-    departure_at = serializers.DateTimeField(
+    departure_at = AwareDateTimeField(
         help_text="ISO 8601 with a UTC offset, e.g. 2026-12-04T06:00:00-07:00."
     )
     load_lbs = serializers.FloatField(min_value=1, max_value=MAX_LOAD_LBS)

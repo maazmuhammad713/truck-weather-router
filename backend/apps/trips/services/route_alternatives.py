@@ -30,6 +30,11 @@ class AlternativesPolicy:
     max_overlap: float = 0.85
     # ...or so much slower than the fastest route that no driver would consider them.
     max_duration_ratio: float = 1.6
+    # When too few candidates pass, the most distinct of the rest make up the numbers, as long
+    # as they are not near-copies of an accepted route or absurdly slow. They rank on their
+    # merits like any other route, so a weak extra option is listed last, never recommended.
+    fallback_max_overlap: float = 0.95
+    fallback_max_duration_ratio: float = 2.0
 
 
 def detour_via_point(origin: Coordinate, destination: Coordinate, share: float) -> Coordinate:
@@ -44,7 +49,8 @@ class RouteAlternativesFinder:
 
     The routing provider's own alternatives are used first. When it returns too few (common for
     long trips), routes forced through detour points on either side of the direct line are tried,
-    and kept only if they are genuinely different and not unreasonably slow.
+    and kept only if they are genuinely different and not unreasonably slow. If that still
+    leaves fewer than `target_count`, the closest misses are added under looser limits.
     """
 
     def __init__(self, routing: RoutingProvider, policy: AlternativesPolicy | None = None):
@@ -56,6 +62,7 @@ class RouteAlternativesFinder:
     ) -> list[Route]:
         policy = self._policy
         accepted: list[Route] = []
+        rejected: list[Route] = []
         for route in self._routing.routes(
             RouteRequest(
                 origin=origin,
@@ -64,7 +71,7 @@ class RouteAlternativesFinder:
                 gross_weight_lbs=gross_weight_lbs,
             )
         ):
-            self._consider(route, accepted)
+            self._consider(route, accepted, rejected)
 
         for tier in policy.detour_tiers:
             if len(accepted) >= policy.target_count:
@@ -76,8 +83,10 @@ class RouteAlternativesFinder:
             )
             for candidate in candidates:
                 if candidate is not None and len(accepted) < policy.target_count:
-                    self._consider(candidate, accepted)
+                    self._consider(candidate, accepted, rejected)
 
+        if len(accepted) < policy.target_count:
+            self._fill_from(rejected, accepted)
         return sorted(accepted, key=lambda route: route.duration_seconds)
 
     def _route_via(
@@ -96,14 +105,38 @@ class RouteAlternativesFinder:
             logger.info("No route through detour point %s; skipping it.", via)
             return None
 
-    def _consider(self, candidate: Route, accepted: list[Route]) -> None:
-        if accepted:
-            fastest = min(route.duration_seconds for route in accepted)
-            if candidate.duration_seconds > fastest * self._policy.max_duration_ratio:
+    def _consider(self, candidate: Route, accepted: list[Route], rejected: list[Route]) -> None:
+        policy = self._policy
+        if _fits(candidate, accepted, policy.max_overlap, policy.max_duration_ratio):
+            accepted.append(candidate)
+        else:
+            rejected.append(candidate)
+
+    def _fill_from(self, rejected: list[Route], accepted: list[Route]) -> None:
+        policy = self._policy
+
+        def similarity(route: Route) -> float:
+            return max(overlap_ratio(route.geometry, other.geometry) for other in accepted)
+
+        for candidate in sorted(
+            rejected, key=lambda route: (similarity(route), route.duration_seconds)
+        ):
+            if len(accepted) >= policy.target_count:
                 return
-            if any(
-                overlap_ratio(candidate.geometry, route.geometry) > self._policy.max_overlap
-                for route in accepted
+            if _fits(
+                candidate, accepted, policy.fallback_max_overlap, policy.fallback_max_duration_ratio
             ):
-                return
-        accepted.append(candidate)
+                accepted.append(candidate)
+
+
+def _fits(
+    candidate: Route, accepted: list[Route], max_overlap: float, max_duration_ratio: float
+) -> bool:
+    if not accepted:
+        return True
+    fastest = min(route.duration_seconds for route in accepted)
+    if candidate.duration_seconds > fastest * max_duration_ratio:
+        return False
+    return all(
+        overlap_ratio(candidate.geometry, route.geometry) <= max_overlap for route in accepted
+    )
